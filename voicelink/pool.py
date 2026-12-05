@@ -333,7 +333,9 @@ class Node:
             raise NodeConnectionFailure(
                 f"The URI for node '{self._identifier}' is invalid."
             )
-        except (asyncio.TimeoutError, aiohttp.ClientError, NodeException) as e:
+        except Exception as e:
+            # Timeouts, network errors or an unexpected answer (e.g. a Lavalink-compatible server
+            # with a slightly different /info): leave the node cleanly offline so it is retried.
             self._available = False
             if self._websocket and not self._websocket.closed:
                 await self._websocket.close()

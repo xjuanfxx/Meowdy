@@ -133,11 +133,11 @@ class NodeInfo:
        Gives basic information on the node.
     """
     def __init__(self, data: Dict) -> None:
-        self.version: NodeInfoVersion = NodeInfoVersion(data.get("version"))
+        self.version: NodeInfoVersion = NodeInfoVersion(data.get("version") or {})
         self.build_time: int = data.get("buildTime")
         self.jvm: str = data.get("jvm")
         self.lavaplayer: str = data.get("lavaplayer")
-        self.plugins: Optional[Dict[str, Plugin]] = [Plugin(plugin_data) for plugin_data in data.get("plugins")]
+        self.plugins: Optional[Dict[str, Plugin]] = [Plugin(plugin_data) for plugin_data in data.get("plugins") or []]
 
 class Plugin:
     """The base class for the plugin object.
