@@ -42,6 +42,7 @@
     "default_max_queue": 1000,
     "default_search_platform": "youtube",
     "lyrics_platform": "lrclib",
+    "dashboard_url": "",
     "ipc_client": {
         "host": "127.0.0.1",
         "port": 8000,

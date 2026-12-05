@@ -36,7 +36,7 @@ from function import (
 from voicelink import MongoDBHandler, LangHandler
 from voicelink.views import DebugView, HelpView, EmbedBuilderView
 from voicelink.placeholders import PlayerPlaceholder
-from voicelink.utils import format_ms, format_bytes, dispatch_message, send_localized_message
+from voicelink.utils import format_ms, format_bytes, dispatch_message, send_localized_message, TempCtx
 
 _RESET_LABELS: dict[str, str] = {
     "prefix": "prefix",
@@ -294,7 +294,7 @@ class Settings(commands.Cog, name="settings"):
                         manage_messages=True
                     )
                 }
-                channel = await ctx.guild.create_text_channel("vocard-song-requests", overwrites=overwrites)
+                channel = await ctx.guild.create_text_channel("meowdy-song-requests", overwrites=overwrites)
             except:
                 return await send_localized_message(ctx, "permissions.noCreatePermission")
 
@@ -311,6 +311,39 @@ class Settings(commands.Cog, name="settings"):
             "controller_msg_id": message.id,
         }}})
         await send_localized_message(ctx, "songRequest.channelCreated", channel.mention)
+
+    @commands.command(name="sync", hidden=True)
+    @commands.is_owner()
+    async def sync(self, ctx: commands.Context):
+        "Registers the slash commands with Discord again (bot owner only)."
+        count = await self.bot.sync_commands(force=True)
+        await ctx.reply(f"🐾 Registered {count} slash commands." if count else "Could not register the slash commands, check the console.")
+
+    @settings.command(name="botchannel", aliases=get_aliases("botchannel"))
+    @app_commands.describe(
+        channel="The text channel for all of the bot's messages. Leave it empty to go back to normal."
+    )
+    @commands.has_permissions(manage_guild=True)
+    @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
+    async def botchannel(self, ctx: commands.Context, channel: discord.TextChannel = None) -> None:
+        "Sends all of the bot's messages to one text channel."
+        if channel is None:
+            await MongoDBHandler.update_settings(ctx.guild.id, {"$unset": {"bot_channel": ""}})
+            player: voicelink.Player = ctx.guild.voice_client
+            if player:
+                player.context = ctx
+            return await send_localized_message(ctx, "songRequest.botChannelReset")
+
+        perms = channel.permissions_for(ctx.guild.me)
+        if not (perms.view_channel and perms.send_messages and perms.embed_links):
+            return await send_localized_message(ctx, "permissions.noCreatePermission", ephemeral=True)
+
+        await MongoDBHandler.update_settings(ctx.guild.id, {"$set": {"bot_channel": channel.id}})
+        player: voicelink.Player = ctx.guild.voice_client
+        if player:
+            player.context = TempCtx(ctx.author, channel)
+            player.controller = None  # the next update sends the controller to the new channel
+        await send_localized_message(ctx, "songRequest.botChannelSet", channel.mention)
 
     @settings.command(name="reset", aliases=get_aliases("reset"))
     @app_commands.describe(setting="Which setting to restore to defaults.")

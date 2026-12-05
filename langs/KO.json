@@ -249,7 +249,10 @@
         }
     },
     "songRequest": {
-        "channelCreated": "노래 요청 채널 ({0})이 생성되었습니다! 해당 채널에서 노래 제목이나 URL로 원하는 노래를 요청할 수 있으며, 봇 접두사를 사용할 필요가 없습니다."
+        "channelCreated": "노래 요청 채널 ({0})이 생성되었습니다! 해당 채널에서 노래 제목이나 URL로 원하는 노래를 요청할 수 있으며, 봇 접두사를 사용할 필요가 없습니다.",
+        "botChannelSet": "From now on, all of my messages will be sent to {0}. 🐾",
+        "botChannelReset": "Done! I will send my messages in the channel where each command is used again.",
+        "botChannelHere": "🐾 My messages go to {0} in this server."
     },
     "pagination": {
         "prev": "이전",
@@ -262,5 +265,9 @@
             "title": "페이지 번호 입력",
             "field": "페이지 번호"
         }
+    },
+    "dashboard": {
+        "open": "🎛️ Control the music from your browser:",
+        "notSet": "The dashboard isn't set up on this bot yet. Its owner can set `dashboard_url` in `settings.json`."
     }
 }

@@ -248,7 +248,10 @@
         }
     },
     "songRequest": {
-        "channelCreated": "Der Song Request Channel ({0}) wurde erstellt! Du kannst jeden Song nach Namen oder URL in diesem Kanal anfordern, ohne den Bot-Präfix verwenden zu müssen."
+        "channelCreated": "Der Song Request Channel ({0}) wurde erstellt! Du kannst jeden Song nach Namen oder URL in diesem Kanal anfordern, ohne den Bot-Präfix verwenden zu müssen.",
+        "botChannelSet": "From now on, all of my messages will be sent to {0}. 🐾",
+        "botChannelReset": "Done! I will send my messages in the channel where each command is used again.",
+        "botChannelHere": "🐾 My messages go to {0} in this server."
     },
     "pagination": {
         "prev": "Zurück",
@@ -261,5 +264,9 @@
             "title": "Seitenzahl eingeben",
             "field": "Seitenzahl"
         }
+    },
+    "dashboard": {
+        "open": "🎛️ Control the music from your browser:",
+        "notSet": "The dashboard isn't set up on this bot yet. Its owner can set `dashboard_url` in `settings.json`."
     }
 }

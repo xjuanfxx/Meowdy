@@ -258,7 +258,10 @@
         }
     },
     "songRequest": {
-        "channelCreated": "A song request channel ({0}) has been created! You can start requesting any song by name or URL in that channel, without needing to use the bot prefix."
+        "channelCreated": "A song request channel ({0}) has been created! You can start requesting any song by name or URL in that channel, without needing to use the bot prefix.",
+        "botChannelSet": "From now on, all of my messages will be sent to {0}. 🐾",
+        "botChannelReset": "Done! I will send my messages in the channel where each command is used again.",
+        "botChannelHere": "🐾 My messages go to {0} in this server."
     },
     "pagination": {
         "prev": "Prev",
@@ -271,5 +274,9 @@
             "title": "Enter Page Number",
             "field": "Page Number"
         }
+    },
+    "dashboard": {
+        "open": "🎛️ Control the music from your browser:",
+        "notSet": "The dashboard isn't set up on this bot yet. Its owner can set `dashboard_url` in `settings.json`."
     }
 }

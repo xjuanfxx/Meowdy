@@ -249,7 +249,10 @@
         }
     },
     "songRequest": {
-        "channelCreated": "¡Se ha creado un canal de solicitudes de canciones ({0})! Puedes empezar a solicitar cualquier canción por nombre o URL en ese canal, sin necesidad de usar el prefijo del bot."
+        "channelCreated": "¡Se ha creado un canal de solicitudes de canciones ({0})! Puedes empezar a solicitar cualquier canción por nombre o URL en ese canal, sin necesidad de usar el prefijo del bot.",
+        "botChannelSet": "A partir de ahora, todos mis mensajes se enviarán a {0}. 🐾",
+        "botChannelReset": "¡Listo! Volveré a enviar mis mensajes en el canal donde se use cada comando.",
+        "botChannelHere": "🐾 En este servidor mis mensajes van a {0}."
     },
     "pagination": {
         "prev": "Anterior",
@@ -262,5 +265,9 @@
             "title": "Ingrese el número de página",
             "field": "Número de página"
         }
+    },
+    "dashboard": {
+        "open": "🎛️ Controla la música desde tu navegador:",
+        "notSet": "La dashboard aún no está configurada en este bot. Su dueño puede poner `dashboard_url` en `settings.json`."
     }
 }

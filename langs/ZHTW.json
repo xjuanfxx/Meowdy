@@ -249,7 +249,10 @@
         }
     },
     "songRequest": {
-        "channelCreated": "已建立點歌頻道 ({0})！您可以在該頻道輸入歌曲名稱或連結來點歌，無需使用機器人前綴。"
+        "channelCreated": "已建立點歌頻道 ({0})！您可以在該頻道輸入歌曲名稱或連結來點歌，無需使用機器人前綴。",
+        "botChannelSet": "From now on, all of my messages will be sent to {0}. 🐾",
+        "botChannelReset": "Done! I will send my messages in the channel where each command is used again.",
+        "botChannelHere": "🐾 My messages go to {0} in this server."
     },
     "pagination": {
         "prev": "上一頁",
@@ -262,5 +265,9 @@
             "title": "輸入頁碼",
             "field": "頁碼"
         }
+    },
+    "dashboard": {
+        "open": "🎛️ Control the music from your browser:",
+        "notSet": "The dashboard isn't set up on this bot yet. Its owner can set `dashboard_url` in `settings.json`."
     }
 }

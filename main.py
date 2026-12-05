@@ -22,6 +22,8 @@ SOFTWARE.
 """
 
 import discord
+import hashlib
+import json
 import sys
 import os
 import aiohttp
@@ -128,14 +130,47 @@ class Meowdy(commands.Bot):
             except Exception as e:
                 func.logger.error(f"Cannot connected to dashboard! - Reason: {e}")
 
-        # Update version tracking
+        # Meowdy: register the slash commands whenever they change, not only when the version changes
+        await self.sync_commands()
+
         if not bot_config.version or bot_config.version != update.__version__:
-            await self.tree.sync()
             func.update_json("settings.json", new_data={"version": update.__version__})
-            
-            for locale_key, values in self.tree.translator.MISSING_TRANSLATOR.items():
-                func.logger.warning(f'Missing translation for "{", ".join(values)}" in "{locale_key}"')
-            self.tree.translator.MISSING_TRANSLATOR.clear()
+
+    def commands_signature(self) -> str:
+        """A hash of every slash command, so changed commands are registered on the next start."""
+        payload = [cmd.to_dict(self.tree) for cmd in self.tree.get_commands()]
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+    async def sync_commands(self, force: bool = False) -> int:
+        """Registers the slash commands with Discord if they changed. Returns how many were registered (0 if skipped)."""
+        path = os.path.join(func.ROOT_DIR, ".commands_synced")
+        signature = self.commands_signature()
+        try:
+            with open(path, encoding="utf-8") as f:
+                synced_signature = f.read().strip()
+        except OSError:
+            synced_signature = None
+
+        if not force and synced_signature == signature:
+            return 0
+
+        try:
+            synced = await self.tree.sync()
+        except Exception as e:
+            func.logger.error("Could not register the slash commands, they will be retried on the next start.", exc_info=e)
+            return 0
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(signature)
+        except OSError:
+            pass
+        func.logger.info(f"Registered {len(synced)} slash commands.")
+
+        for locale_key, values in self.tree.translator.MISSING_TRANSLATOR.items():
+            func.logger.warning(f'Missing translation for "{", ".join(values)}" in "{locale_key}"')
+        self.tree.translator.MISSING_TRANSLATOR.clear()
+        return len(synced)
 
     async def on_ready(self):
         func.logger.info("------------------")

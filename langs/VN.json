@@ -249,7 +249,10 @@
         }
     },
     "songRequest": {
-        "channelCreated": "Một kênh yêu cầu bài hát ({0}) đã được tạo! Bạn có thể bắt đầu yêu cầu bất kỳ bài hát nào bằng tên hoặc URL trong kênh đó, mà không cần sử dụng tiền tố bot."
+        "channelCreated": "Một kênh yêu cầu bài hát ({0}) đã được tạo! Bạn có thể bắt đầu yêu cầu bất kỳ bài hát nào bằng tên hoặc URL trong kênh đó, mà không cần sử dụng tiền tố bot.",
+        "botChannelSet": "From now on, all of my messages will be sent to {0}. 🐾",
+        "botChannelReset": "Done! I will send my messages in the channel where each command is used again.",
+        "botChannelHere": "🐾 My messages go to {0} in this server."
     },
     "pagination": {
         "prev": "Trước",
@@ -262,5 +265,9 @@
             "title": "Nhập số trang",
             "field": "Số trang"
         }
+    },
+    "dashboard": {
+        "open": "🎛️ Control the music from your browser:",
+        "notSet": "The dashboard isn't set up on this bot yet. Its owner can set `dashboard_url` in `settings.json`."
     }
 }

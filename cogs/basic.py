@@ -866,6 +866,19 @@ class Basic(commands.Cog):
         embed = view.build_embed(category)
         view.response = await dispatch_message(ctx, embed, view=view)
 
+    @commands.hybrid_command(name="dashboard", aliases=get_aliases("dashboard"))
+    @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
+    async def dashboard(self, ctx: commands.Context):
+        "Opens the web dashboard to control the music from your browser."
+        url = Config().dashboard_url
+        if not url:
+            return await send_localized_message(ctx, "dashboard.notSet", ephemeral=True)
+
+        view = discord.ui.View()
+        view.add_item(discord.ui.Button(label="Dashboard", emoji="🎛️", url=url))
+        text = await LangHandler.get_lang(ctx.guild.id, "dashboard.open")
+        await dispatch_message(ctx, text, view=view)
+
     @commands.hybrid_command(name="ping", aliases=get_aliases("ping"))
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def ping(self, ctx: commands.Context):

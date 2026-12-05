@@ -267,5 +267,10 @@
     "action": "acción",
     "Whether to grant or revoke the permission.": "Si dar o quitar el permiso.",
     "grant": "dar",
-    "revoke": "quitar"
+    "revoke": "quitar",
+    "Opens the web dashboard to control the music from your browser.": "Abre la dashboard web para controlar la música desde tu navegador.",
+    "Sends all of the bot's messages to one text channel.": "Envía todos los mensajes del bot a un canal de texto.",
+    "The text channel for all of the bot's messages. Leave it empty to go back to normal.": "El canal de texto para todos los mensajes del bot. Déjalo vacío para volver a lo normal.",
+    "botchannel": "canalbot",
+    "dashboard": "dashboard"
 }

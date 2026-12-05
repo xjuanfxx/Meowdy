@@ -179,3 +179,4 @@ settings.json
 logs
 # Meowdy: settings backups made by config_sync.py
 *.backup
+.commands_synced

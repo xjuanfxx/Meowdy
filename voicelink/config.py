@@ -22,6 +22,7 @@ SOFTWARE.
 """
 
 import os
+import json
 
 from pathlib import Path
 from dotenv import load_dotenv
@@ -97,6 +98,7 @@ class Config:
         self.voice_status_template: str = settings.get("default_voice_status_template", "")
         self.lyrics_platform: str = settings.get("lyrics_platform", "A_ZLyrics").lower()
         self.ipc_client: Dict[str, Union[str, bool, int]] = settings.get("ipc_client", {})
+        self.dashboard_url: str = (settings.get("dashboard_url") or os.getenv("DASHBOARD_URL") or self._bundled_dashboard_url()).strip()
         self.playlist_settings: Dict[str, Union[str, int]] = settings.get("playlist_settings", {})
         self.timer_settings: Dict[str, int] = settings.get("timer_settings", {})
         self.version: str = settings.get("version", "")
@@ -136,3 +138,16 @@ class Config:
     def get_playlist_config(cls) -> tuple[int, int, str]:
         config = cls._instance.playlist_settings
         return config.get("max_playlists", 5), config.get("max_tracks_per_playlist", 500), config.get("default_playlist_name", "Favourite")
+
+    @staticmethod
+    def _bundled_dashboard_url() -> str:
+        """The address of the dashboard bundled in `dashboard/`, taken from its redirect URL."""
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dashboard", "settings.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                redirect_url = json.load(f).get("redirect_url", "")
+        except (OSError, ValueError, AttributeError):
+            return ""
+        if not isinstance(redirect_url, str) or not redirect_url.startswith(("http://", "https://")):
+            return ""
+        return redirect_url.rsplit("/callback", 1)[0].rstrip("/")

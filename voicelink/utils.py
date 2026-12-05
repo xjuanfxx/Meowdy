@@ -329,6 +329,19 @@ async def dispatch_message(
     embed = content if isinstance(content, discord.Embed) else None
     text = None if embed else str(content).format(*params) if params else str(content)
         
+    # Meowdy: send everything to the server's bot channel, if one is set. Slash commands used
+    # elsewhere still need an answer there, so it is only shown to the user who used them.
+    settings = await MongoDBHandler.get_settings(ctx.guild.id)
+    bot_channel_id = settings.get("bot_channel")
+    request_channel_id = settings.get("music_request_channel", {}).get("text_channel_id")
+    if bot_channel_id and ctx.channel and ctx.channel.id not in (bot_channel_id, request_channel_id):
+        bot_channel = ctx.guild.get_channel(bot_channel_id)
+        interaction = ctx if isinstance(ctx, discord.Interaction) else getattr(ctx, "interaction", None)
+        if interaction:
+            ephemeral = True
+        elif bot_channel:
+            ctx = TempCtx(getattr(ctx, "author", None), bot_channel)
+
     # Determine the sending function
     send_func = (
         ctx.send if isinstance(ctx, commands.Context) else
@@ -338,7 +351,6 @@ async def dispatch_message(
     )
 
     # Check settings for delete_after duration
-    settings = await MongoDBHandler.get_settings(ctx.guild.id)
     send_kwargs = {
         "content": text,
         "embed": embed,

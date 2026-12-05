@@ -262,7 +262,7 @@ class VolumeUp(ControlButton):
         if not self.player.is_privileged(interaction.user):
             return await self.send(interaction, "permissions.missingFunction")
 
-        value = value if (value := self.player.volume + 20) <= 150 else 150
+        value = min(150, (self.player.volume // 5 + 1) * 5)  # Meowdy: steps of 5
         await self.player.set_volume(value, interaction.user)
 
         await self.send(interaction, 'settings.actions.volumeSet', value, ephemeral=True)
@@ -275,7 +275,7 @@ class VolumeDown(ControlButton):
         if not self.player.is_privileged(interaction.user):
             return await self.send(interaction, "permissions.missingFunction")
 
-        value = value if (value := self.player.volume - 20) >= 0 else 0
+        value = max(0, (self.player.volume + 4) // 5 * 5 - 5)  # Meowdy: steps of 5
         await self.player.set_volume(value, interaction.user)
 
         await self.send(interaction, 'settings.actions.volumeSet', value, ephemeral=True)
@@ -481,8 +481,14 @@ class InteractiveController(discord.ui.View):
         super().__init__(timeout=None)
 
         self.player: voicelink.Player = player
-        for row_num, btn_row in enumerate(Config().controller.get("buttons")):
+        rows = Config().controller.get("buttons") or []
+        has_dashboard_btn = False
+        for row_num, btn_row in enumerate(rows):
             for btn_name, btn_data in btn_row.items():
+                if btn_name.lower() == "dashboard":
+                    has_dashboard_btn = self._add_dashboard_button(btn_data, row_num) or has_dashboard_btn
+                    continue
+
                 btn_class = BUTTON_TYPE.get(btn_name.lower())
                 if not btn_class:
                     continue
@@ -491,9 +497,32 @@ class InteractiveController(discord.ui.View):
                     self.add_item(btn_class(player=player, btn_data=btn_data, row=row_num))
                 except ValueError:
                     pass
+
+        # Meowdy: a link to the dashboard, even with an older controller layout
+        if not has_dashboard_btn:
+            last = len(rows) - 1
+            if last >= 0 and len([c for c in self.children if c.row == last]) < 5:
+                self._add_dashboard_button({}, last)
+            elif len(rows) < 5:
+                self._add_dashboard_button({}, len(rows))
                 
         self.cooldown = commands.CooldownMapping.from_cooldown(2.0, 10.0, key)
             
+    def _add_dashboard_button(self, btn_data: Dict[str, Any], row: int) -> bool:
+        """Adds a link button to the dashboard, if its address is known."""
+        if not Config().dashboard_url:
+            return False
+        try:
+            self.add_item(discord.ui.Button(
+                label=btn_data.get("label") or None,
+                emoji=btn_data.get("emoji") or "🎛️",
+                url=Config().dashboard_url,
+                row=row
+            ))
+            return True
+        except ValueError:
+            return False
+
     async def interaction_check(self, interaction: discord.Interaction):
         if not self.player.node._available:
             await send_localized_message(interaction, "player.errors.nodeReconnect", ephemeral=True)

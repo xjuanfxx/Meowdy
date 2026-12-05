@@ -57,7 +57,7 @@ from .queue import Queue, QUEUE_TYPES
 from .mongodb import MongoDBHandler
 from .language import LangHandler
 from .views import InteractiveController
-from .utils import format_ms, dispatch_message
+from .utils import format_ms, dispatch_message, TempCtx
 
 if TYPE_CHECKING:
     from .ipc import IPCClient
@@ -120,6 +120,9 @@ class Player(VoiceProtocol):
         self._guild = channel.guild if channel else None
 
         self.settings: dict = settings
+        # Meowdy: every player message goes to the server's bot channel, if one is set
+        if (bot_channel := self._guild and self._guild.get_channel(self.settings.get("bot_channel") or 0)):
+            self.context = TempCtx(self.dj, bot_channel)
         self.joinTime: float = round(time.time())
         self._volume: int = self.settings.get('volume', 100)
         self.queue: Queue = QUEUE_TYPES.get(self.settings.get("queue_type", "queue").lower())(

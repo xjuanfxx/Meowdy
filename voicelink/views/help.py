@@ -57,7 +57,9 @@ class HelpView(discord.ui.View):
         self.categories: list[str] = [ name.capitalize() for name, cog in bot.cogs.items() if len([c for c in cog.walk_commands()]) ]
 
         self.add_item(discord.ui.Button(label='Meowdy on GitHub', emoji='🐱', url='https://github.com/xjuanfxx/Meowdy'))
-        self.add_item(discord.ui.Button(label='Docs', emoji='📖', url='https://docs.vocard.xyz'))
+        if Config().dashboard_url:
+            self.add_item(discord.ui.Button(label='Dashboard', emoji='🎛️', url=Config().dashboard_url))
+        self.add_item(discord.ui.Button(label='Docs', emoji='📖', url='https://github.com/xjuanfxx/Meowdy#readme'))
         self.add_item(discord.ui.Button(label='Based on Vocard', emoji='💖', url='https://github.com/ChocoMeow/Vocard'))
         self.add_item(HelpDropdown(self.categories))
 
