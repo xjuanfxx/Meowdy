@@ -386,7 +386,11 @@ class Player(VoiceProtocol):
     async def _dispatch_event(self, data: dict):
         """Dispatches an event based on the type of event data received."""
         event_type = data.get("type")
-        event: VoicelinkEvent = getattr(events, event_type)(data, self)
+        event_class = getattr(events, event_type, None) if event_type else None
+        if event_class is None:
+            self._logger.debug(f"Player in {self.guild.name}({self.guild.id}) ignored unknown event {event_type}.")
+            return
+        event: VoicelinkEvent = event_class(data, self)
 
         # A track failed on this node: try it on another node instead of skipping it.
         if isinstance(event, TrackExceptionEvent):

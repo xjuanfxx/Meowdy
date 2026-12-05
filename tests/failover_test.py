@@ -255,6 +255,17 @@ async def main():
     restored = await wait_for(lambda: any("encodedTrack" in x for x in b.patches[before:]), 20)
     check(restored, "when B returns, the track resumes")
 
+    print("\n6) Odd payloads from Lavalink-compatible servers don't crash anything")
+    loop = asyncio.get_running_loop()
+    errors = []
+    loop.set_exception_handler(lambda _loop, ctx: errors.append(ctx))
+    await b.send_event({"op": "event", "type": "TrackStartEvent", "track": {"encoded": "X", "info": {}}})  # no guildId
+    await b.send_event({"op": "event", "type": "SomeCustomEvent", "guildId": "42"})  # unknown event type
+    await b.send_event({"op": "somethingNew", "data": 1})  # unknown op
+    await asyncio.sleep(1)
+    check(not errors, "no exceptions for events without guildId, unknown events or unknown ops")
+    check(p._node is nb and p._current is not None, "the player is unaffected")
+
     print("\nRESULT:", "FAILED" if check.failed else "ALL OK")
     for t in asyncio.all_tasks():
         if t is not asyncio.current_task():

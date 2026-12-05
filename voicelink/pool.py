@@ -272,9 +272,15 @@ class Node:
             self._stats = NodeStats(data)
             return
 
-        if "guildId" in data:
-            if not (player := self._players.get(int(data["guildId"]))):
-                return
+        if op not in ("event", "playerUpdate"):
+            return
+
+        # Events without a guild (or for a guild we don't play in) are ignored.
+        # Some Lavalink-compatible servers send node-level events without guildId.
+        guild_id = data.get("guildId")
+        player = self._players.get(int(guild_id)) if guild_id else None
+        if not player:
+            return
 
         if op == "event":
             await player._dispatch_event(data)
