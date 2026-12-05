@@ -264,3 +264,49 @@ input:checked + .switch-slider {
 		opacity: 1;
 	}
 }
+
+/* Autoplay button + mode switch */
+.queue-container .autoplay-row {
+	display: flex;
+	gap: 0.5rem;
+	.autoplay-btn {
+		flex: 1;
+	}
+	.autoplay-mode-btn {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.6rem 0.9rem;
+		border-radius: 999px;
+		border: 1px solid var(--border);
+		cursor: pointer;
+		transition: all ease-in-out 0.2s;
+		p,
+		span {
+			color: var(--text-muted);
+			font-size: 0.95rem;
+			white-space: nowrap;
+		}
+		span {
+			font-size: 1.1rem;
+		}
+		.icon-artist {
+			display: none;
+		}
+		&.artist {
+			.icon-mix {
+				display: none;
+			}
+			.icon-artist {
+				display: inline;
+			}
+		}
+		&:hover {
+			background-color: color-mix(in srgb, var(--bg-light) 60%, transparent);
+			p,
+			span {
+				color: var(--primary);
+			}
+		}
+	}
+}

@@ -25,8 +25,11 @@ SCOPES = {
     "duplicate_track": bool,
     "silent_msg": bool,
     "default_controller": dict,
-    "stage_announce_template": str
+    "stage_announce_template": str,
+    "autoplay_mode": str
 }
+
+AUTOPLAY_MODES = ("mix", "artist")
 
 class SystemMethod:
     def __init__(self, function: callable, *, credit: int = 1):
@@ -133,6 +136,7 @@ async def initPlayer(player: Player, member: Member, data: Dict) -> Dict:
         "isPaused": player.is_paused,
         "isDj": player.is_privileged(member, check_user_join=False),
         "autoplay": player.settings.get("autoplay", False),
+        "autoplayMode": player.settings.get("autoplay_mode", "mix"),
         "volume": player.volume,
         "filters": [{"tag": filter.tag, "scope": filter.scope, "payload": filter.payload} for filter in player.filters.get_filters()],
         "availableFilters": available_filters
@@ -314,12 +318,21 @@ async def toggleAutoplay(player: Player, member: Member, data: Dict) -> Dict:
     check = data.get("status", False)
     player.settings['autoplay'] = check
 
+    # Meowdy: the dashboard can also change the autoplay mode (mix / artist)
+    mode = str(data.get("mode") or player.settings.get("autoplay_mode", "mix")).strip().lower()
+    if mode not in AUTOPLAY_MODES:
+        mode = "mix"
+    if mode != player.settings.get("autoplay_mode", "mix"):
+        player.settings["autoplay_mode"] = mode
+        await MongoDBHandler.update_settings(player.guild.id, {"$set": {"autoplay_mode": mode}})
+
     if not player.is_playing:
         await player.do_next()
 
     return {
         "op": "toggleAutoplay",
         "status": check,
+        "mode": mode,
         "guildId": str(player.guild.id),
         "requesterId": str(member.id)
     }
@@ -696,11 +709,21 @@ async def updateSettings(bot: commands.Bot, data: Dict) -> None:
                 data["dj"] = role.id
                 break
 
+    if isinstance(data.get("autoplay_mode"), str):
+        data["autoplay_mode"] = data["autoplay_mode"].strip().lower()
+        if data["autoplay_mode"] not in AUTOPLAY_MODES:
+            del data["autoplay_mode"]
+
     for key, value in data.copy().items():
         if key not in SCOPES or not isinstance(value, SCOPES[key]):
             del data[key]
 
     await MongoDBHandler.update_settings(guild.id, {"$set": data})
+
+    # Meowdy: apply the new settings to the server's player right away
+    player = guild.voice_client
+    if player and getattr(player, "settings", None) is not None:
+        player.settings.update(data)
 
 METHODS: Dict[str, Union[SystemMethod, PlayerMethod]] = {
     "initBot": SystemMethod(initBot, credit=0),

@@ -311,6 +311,7 @@ const methods = {
         player.repeat = data?.repeatMode;
         player.channelName = data?.channelName;
         player.autoplay = data?.autoplay;
+        player.autoplayMode = data?.autoplayMode || "mix";
         player.updateBar(player.volumeBar, data?.volume, data?.volume);
         player.isDJ
             ? player.volumeBar.removeAttr("disabled")
@@ -670,6 +671,14 @@ const methods = {
     },
 
     toggleAutoplay: function (player, data) {
+        const modeChanged = data.mode && data.mode !== player.autoplayMode;
+        player.autoplayMode = data.mode || player.autoplayMode;
+        if (modeChanged && data.status === player.autoplay) {
+            return player.tm.showToast(
+                data["requesterId"],
+                formatString(localeTexts.autoplayModeSet, player.autoplayMode === "artist" ? localeTexts.autoplayArtist : localeTexts.autoplayMix)
+            );
+        }
         player.autoplay = data.status;
         player.tm.showToast(
             data["requesterId"],
@@ -895,6 +904,14 @@ const methods = {
                         inputType: "switch",
                         optionClasses: [],
                     },
+                    autoplay_mode: {
+                        title: localeTexts.settings.autoplayMode.title,
+                        description: localeTexts.settings.autoplayMode.description,
+                        default: (data.settings?.autoplay_mode || "mix") === "artist" ? "Artist" : "Mix",
+                        options: ["Mix", "Artist"],
+                        inputType: "dropdown",
+                        optionClasses: [],
+                    },
                     disabled_vote: {
                         title: localeTexts.settings.voteDisable.title,
                         description:
@@ -1028,6 +1045,7 @@ class Player {
         this.lastUpdate = 0;
         this.isConnected = true;
         this.autoplay = false;
+        this.autoplayMode = "mix";
 
         this.bots = new Map();
         this.selectedBot = null;
@@ -1080,6 +1098,7 @@ class Player {
         this.lastUpdate = 0;
         this.isConnected = true;
         this.autoplay = false;
+        this.autoplayMode = "mix";
         this.channelName = "";
         this.filters = [];
 
@@ -1415,6 +1434,10 @@ class Player {
         });
 
         $("#autoplay-btn").toggleClass("active", this.autoplay)
+        $("#autoplay-mode-btn")
+            .toggleClass("artist", this.autoplayMode === "artist")
+            .attr("title", localeTexts.autoplayModeHint)
+            .find("p").text(this.autoplayMode === "artist" ? localeTexts.autoplayArtist : localeTexts.autoplayMix)
 
         if (this.isPaused || !currentTrack) {
             this.timer.stop();

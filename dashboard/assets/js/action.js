@@ -1132,6 +1132,10 @@ $(document).ready(function () {
                     player.send({ op: "toggleAutoplay", status })
                     break
 
+                case "autoplay-mode":
+                    player.send({ op: "toggleAutoplay", status: player.autoplay, mode: player.autoplayMode === "artist" ? "mix" : "artist" })
+                    break
+
                 case "load-settings-page":
                     changePage("user-settings-page")
                     break
