@@ -1,0 +1,31 @@
+# 💖 Credits and licenses
+
+Meowdy is **not a fork**, but it is built on other people's work.
+All the credit for the original bot goes to its authors.
+
+| Component | Authors | Source | License |
+|---|---|---|---|
+| The bot (everything except the parts listed below as Meowdy's) | **ChocoMeow** and the Vocard contributors | [ChocoMeow/Vocard](https://github.com/ChocoMeow/Vocard), v2.7.3, commit `9447b0a` | MIT ([`LICENSE`](LICENSE)) |
+| `dashboard/` (unmodified) | **ChocoMeow** and the Vocard-Dashboard contributors | [ChocoMeow/Vocard-Dashboard](https://github.com/ChocoMeow/Vocard-Dashboard), commit `938be0d` | AGPL-3.0 ([`dashboard/LICENSE`](dashboard/LICENSE)) |
+| `ExponentialBackoff` in `voicelink/utils.py` | Rapptz | [Rapptz/discord.py](https://github.com/Rapptz/discord.py) | MIT (see the file header) |
+| Meowdy's changes (listed below) | xjuanfxx | this repository | MIT |
+
+## What Meowdy changes
+
+- `voicelink/pool.py`, `voicelink/player.py` — node failover, search fallback and playback failover.
+- `tests/failover_test.py` — tests for the above with fake Lavalink nodes.
+- `start.py` — runs the bot and the dashboard in one server.
+- `requirements.txt` — adds the dashboard's dependencies and uses `aiohttp` 3.12.15 for both.
+- User-facing text, help menu, default colour and activity rebranded to Meowdy.
+- `update.py` — no longer suggests replacing Meowdy with upstream Vocard.
+- `README.md`, `CREDITS.md`, `assets/banner.svg`. The original README is kept as `README-Vocard.md`.
+
+Every change is in the git history, starting from an unmodified import of Vocard.
+
+## About the dashboard's AGPL-3.0
+
+The dashboard is included **unmodified**. If it is ever modified and offered to other people over
+a network, the AGPL requires offering them the source code of that modified version too
+(for example by keeping this repository public).
+
+If you enjoy Meowdy, please support the original author: https://github.com/ChocoMeow/Vocard

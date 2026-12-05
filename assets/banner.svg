@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Meowdy — a cozy music bot for Discord">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e1e2e"/>
+      <stop offset="1" stop-color="#2a2140"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5c2e7"/>
+      <stop offset="1" stop-color="#cba6f7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
+
+  <!-- floating notes -->
+  <g fill="#cba6f7" opacity="0.35" font-family="Segoe UI Symbol, DejaVu Sans, sans-serif">
+    <text x="1060" y="90" font-size="54">♪</text>
+    <text x="1010" y="320" font-size="40">♫</text>
+    <text x="1125" y="165" font-size="34">♪</text>
+    <text x="420" y="70" font-size="30">♫</text>
+  </g>
+
+  <!-- cat with headphones -->
+  <g transform="translate(110 60)">
+    <!-- ears -->
+    <path d="M40 95 L60 10 L115 70 Z" fill="#f5c2e7"/>
+    <path d="M200 95 L180 10 L125 70 Z" fill="#f5c2e7"/>
+    <path d="M58 78 L66 38 L95 68 Z" fill="#f38ba8" opacity="0.7"/>
+    <path d="M182 78 L174 38 L145 68 Z" fill="#f38ba8" opacity="0.7"/>
+    <!-- head -->
+    <ellipse cx="120" cy="140" rx="100" ry="88" fill="#f5c2e7"/>
+    <!-- headphone band -->
+    <path d="M22 140 C22 40 218 40 218 140" fill="none" stroke="#cba6f7" stroke-width="14" stroke-linecap="round"/>
+    <rect x="2" y="112" width="34" height="64" rx="14" fill="#cba6f7"/>
+    <rect x="204" y="112" width="34" height="64" rx="14" fill="#cba6f7"/>
+    <!-- eyes (happy) -->
+    <path d="M70 135 Q85 118 100 135" fill="none" stroke="#1e1e2e" stroke-width="7" stroke-linecap="round"/>
+    <path d="M140 135 Q155 118 170 135" fill="none" stroke="#1e1e2e" stroke-width="7" stroke-linecap="round"/>
+    <!-- blush -->
+    <ellipse cx="68" cy="165" rx="14" ry="8" fill="#f38ba8" opacity="0.55"/>
+    <ellipse cx="172" cy="165" rx="14" ry="8" fill="#f38ba8" opacity="0.55"/>
+    <!-- nose + mouth -->
+    <path d="M113 156 L127 156 L120 164 Z" fill="#1e1e2e"/>
+    <path d="M120 164 Q112 176 102 170 M120 164 Q128 176 138 170" fill="none" stroke="#1e1e2e" stroke-width="4" stroke-linecap="round"/>
+    <!-- whiskers -->
+    <g stroke="#1e1e2e" stroke-width="3" stroke-linecap="round" opacity="0.6">
+      <path d="M40 160 L5 152"/><path d="M40 172 L6 178"/>
+      <path d="M200 160 L235 152"/><path d="M200 172 L234 178"/>
+    </g>
+  </g>
+
+  <!-- text -->
+  <text x="410" y="175" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="800" fill="url(#title)">Meowdy</text>
+  <text x="414" y="232" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="30" fill="#cdd6f4">A cozy Discord music bot that keeps the music going</text>
+  <text x="414" y="280" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="24" fill="#a6adc8">Lavalink failover · built-in dashboard · tiny-host friendly</text>
+</svg>
