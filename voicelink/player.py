@@ -136,6 +136,7 @@ class Player(VoiceProtocol):
         self._failover_track: Optional[str] = None
         self._failover_tried: set = set()
         self._failover_pending: bool = False
+        self._autoplay_task: Optional[asyncio.Task] = None
         self._filters: Filters = Filters()
         self._paused: bool = False
         self._is_connected: bool = False
@@ -452,6 +453,10 @@ class Player(VoiceProtocol):
                 self._logger.error(f"Something went wrong while playing music in {self.guild.name}({self.guild.id})", exc_info=e)
                 await asyncio.sleep(5)
                 return await self.do_next()
+
+            # Meowdy: load the autoplay songs while the last one plays, so there's no silence
+            if self.autoplay and self.queue.count == 0 and self.queue.repeat.lower() == "off":
+                self._prefetch_autoplay()
 
             if not track.requester.bot:
                 self._bot.loop.create_task(MongoDBHandler.update_user(track.requester.id, {
@@ -989,20 +994,91 @@ class Player(VoiceProtocol):
             if paused:
                 await self.send(method=RequestMethod.PATCH, data={"paused": True})
     
-    async def get_recommendations(self, *, track: Optional[Track] = None) -> bool:
-        """Fetches and adds recommended tracks based on the provided track or recent history."""
-        if not track:
-            try:
-                track = choice(self.queue.history(incTrack=True)[-5:])
-            except IndexError:
-                return False
+    # Meowdy autoplay: how many songs to add at a time, and the longest song it picks (ms)
+    AUTOPLAY_BATCH = 5
+    AUTOPLAY_MAX_LENGTH = 15 * 60 * 1000
 
+    @staticmethod
+    def _song_key(track: Track) -> str:
+        """Roughly identifies a song, so re-uploads and "(Official Video)" versions count as the same."""
+        title = track.title.lower()
+        for junk in ("official music video", "official video", "official audio", "lyric video", "lyrics", "audio", "video", "hd", "4k"):
+            title = title.replace(junk, "")
+        title = "".join(ch for ch in title if ch.isalnum())
+        return f"{''.join(ch for ch in track.author.lower() if ch.isalnum())}:{title}"
+
+    async def _recommendations_for(self, track: Track) -> List[Track]:
         tracks = await track.get_recommendations(self._node)
         if tracks:
-            await self.add_track(tracks, duplicate=False)
-            
-            self._logger.debug(f"Player in {self.guild.name}({self.guild.id}) has been requested recommendations.")
-            return True
+            return tracks
+
+        # Sources without recommendations (SoundCloud, Bandcamp, links...): find the song on
+        # YouTube Music and use its mix instead.
+        if track.source in ("youtube", "youtube music"):
+            return []
+        try:
+            found = await self._node.get_tracks(f"{track.author} - {track.title}", requester=self.client.user, search_type=SearchType.YOUTUBE_MUSIC)
+        except Exception:
+            return []
+        if isinstance(found, Playlist):
+            found = found.tracks
+        return await found[0].get_recommendations(self._node) if found else []
+
+    def _prefetch_autoplay(self) -> None:
+        if self._autoplay_task and not self._autoplay_task.done():
+            return
+
+        async def run():
+            try:
+                await self.get_recommendations()
+            except Exception as e:
+                self._logger.debug(f"Autoplay prefetch failed: {e}")
+        self._autoplay_task = self._bot.loop.create_task(run())
+
+    async def get_recommendations(self, *, track: Optional[Track] = None) -> bool:
+        """Adds a few recommended songs based on the given track or the recent history,
+        skipping songs that were already played or are already queued."""
+        if track:
+            seeds = [track]
+        else:
+            seeds = list(reversed(self.queue.history(incTrack=True)[-5:]))
+            if not seeds:
+                return False
+            # the latest song first, then the others in random order
+            rest = seeds[1:]
+            shuffle(rest)
+            seeds = seeds[:1] + rest
+
+        played = {self._song_key(t) for t in self.queue._queue}
+        played_uris = {t.uri for t in self.queue._queue}
+
+        for seed in seeds[:3]:
+            try:
+                tracks = await self._recommendations_for(seed)
+            except Exception as e:
+                self._logger.debug(f"Autoplay could not get recommendations for {seed.title}: {e}")
+                continue
+
+            picked: List[Track] = []
+            per_author: Dict[str, int] = {}
+            for rec in tracks:
+                key = self._song_key(rec)
+                if rec.uri in played_uris or key in played or rec.is_stream or not rec.length or rec.length > self.AUTOPLAY_MAX_LENGTH:
+                    continue
+                author = rec.author.lower()
+                if per_author.get(author, 0) >= 2:  # some variety, not a whole album of one artist
+                    continue
+                per_author[author] = per_author.get(author, 0) + 1
+                played.add(key)
+                rec.requester = self.client.user
+                picked.append(rec)
+                if len(picked) >= self.AUTOPLAY_BATCH:
+                    break
+
+            if picked:
+                await self.add_track(picked, duplicate=False)
+                self._logger.debug(f"Player in {self.guild.name}({self.guild.id}) autoplay added {len(picked)} songs.")
+                return True
         return False
     
     async def update_voice_status(self, remove_status: bool = False) -> None:
