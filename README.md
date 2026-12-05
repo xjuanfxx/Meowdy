@@ -31,6 +31,9 @@ Vocard waits for the broken node to come back; **Meowdy just hops to another one
 | A node can't play a track | ⏭️ song skipped | 🎵 retried on another node |
 | Every node is down | ⏳ players wait, retries can take hours | 😴 players wait, retried every ≤ 60 s |
 | Dashboard on the same server | separate setup | 🧶 one `start.py` runs both |
+| A node is slow to search | ⏳ waits for it | ⚡ asks the next fastest node after 2.5 s |
+| Autoplay | adds a whole mix, repeats songs | 🎲 5 new songs at a time, no repeats, works with SoundCloud too |
+| Left paused in a channel | stays forever | 😴 leaves after a while (unless 24/7) |
 
 Everything else is the Vocard you know: slash and prefix commands, playlists, lyrics, filters,
 many languages, YouTube, SoundCloud, Spotify, Twitch and more.
@@ -41,7 +44,19 @@ many languages, YouTube, SoundCloud, Spotify, Twitch and more.
 - **Search fallback**: a search only fails when *every* node failed.
 - **Playback failover**: a track that fails on one node is retried once on each other node, never in a loop.
 - **Self-healing nodes**: dead or offline nodes keep reconnecting on their own; connections time out after 15 s.
-- **Built-in dashboard**: [Vocard-Dashboard](https://github.com/ChocoMeow/Vocard-Dashboard) bundled in `dashboard/`.
+- **Fast searches**: the fastest healthy node is asked first, a slow one is raced against the next one,
+  and dead nodes time out in seconds instead of minutes.
+- **Smarter autoplay**: no repeated songs, some variety of artists, no streams or 10-hour videos, and
+  the next songs are loaded before the last one ends.
+- **Bot channel**: `/settings botchannel #channel` sends every message of the bot to one channel.
+- **Dashboard everywhere**: `/dashboard`, plus a link button in the player and the help menu.
+- **Commands that just work**: slash commands are registered whenever they change (`?sync` forces it).
+- **Leaves when idle**: a paused or finished player leaves after `inactive_player_cleanup` seconds,
+  unless `/settings 247` is on.
+- **Built-in dashboard**: [Vocard-Dashboard](https://github.com/ChocoMeow/Vocard-Dashboard) bundled in
+  `dashboard/`, with a cozy Meowdy theme (dark and light).
+
+<p align="center"><img src="assets/dashboard.png" alt="The Meowdy dashboard" width="90%"></p>
 - **Tiny-host friendly**: bot + dashboard idle at ~155 MB of RAM.
 - **Safe updates**: new settings are added to your `settings.json` automatically (your values stay),
   and `update.py` won't silently replace Meowdy with upstream Vocard.
@@ -137,6 +152,9 @@ It only starts once `dashboard/settings.json` exists; until then `start.py` runs
 4. In the bot's `settings.json`, set `ipc_client` to `host: "127.0.0.1"`, the same `port` and
    `password`, and `enable: true`.
 
+The `/dashboard` command and the dashboard buttons use `dashboard_url` from the bot's `settings.json`.
+Leave it empty and Meowdy reads it from the dashboard's `redirect_url`.
+
 > ⚠️ Never commit `settings.json` or `.env`: they hold your secrets (both are git-ignored).
 
 ## 🧪 Tests
@@ -151,6 +169,9 @@ python tests/failover_test.py .
 ```bash
 python tests/config_sync_test.py .
 ```
+
+There are also tests for the bot channel, autoplay and inactivity:
+`tests/bot_channel_test.py`, `tests/autoplay_test.py` and `tests/inactivity_test.py`.
 
 ## 🔄 Updating
 

@@ -17,6 +17,8 @@ All the credit for the original bot goes to its authors.
 - `start.py` — runs the bot and the dashboard in one server.
 - `config_sync.py` — adds new settings from the example files to your `settings.json` files.
 - `tests/config_sync_test.py` — tests for the settings sync.
+- Bot channel, `/dashboard`, command sync, autoplay, faster searches and leaving when idle
+  (`cogs/`, `voicelink/`, `main.py`) with their tests in `tests/`.
 - `requirements.txt` — adds the dashboard's dependencies and uses `aiohttp` 3.12.15 for both.
 - User-facing text, help menu, default colour and activity rebranded to Meowdy.
 - `update.py` — no longer suggests replacing Meowdy with upstream Vocard.
