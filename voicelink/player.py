@@ -129,6 +129,10 @@ class Player(VoiceProtocol):
 
         self._node = NodePool.get_node()
         self._current: Optional[Track] = None
+        # Playback failover: nodes that already failed to play the current track
+        self._failover_track: Optional[str] = None
+        self._failover_tried: set = set()
+        self._failover_pending: bool = False
         self._filters: Filters = Filters()
         self._paused: bool = False
         self._is_connected: bool = False
@@ -384,13 +388,20 @@ class Player(VoiceProtocol):
         event_type = data.get("type")
         event: VoicelinkEvent = getattr(events, event_type)(data, self)
 
+        # A track failed on this node: try it on another node instead of skipping it.
+        if isinstance(event, TrackExceptionEvent):
+            if event.exception.get("message") == "This content isn’t available." and self._node.yt_ratelimit:
+                await self._node.yt_ratelimit.flag_active_token()
+            if self._try_playback_failover():
+                return
+
+        # The failed node also reports the end of the track; ignore it while we fail over.
+        if isinstance(event, TrackEndEvent) and self._failover_pending and event.reason in ("loadFailed", "load_failed"):
+            return
+
         if isinstance(event, TrackEndEvent) and event.reason != "replaced":
             self._current = None
         
-        if isinstance(event, TrackExceptionEvent) and event.exception["message"] == "This content isn’t available.":
-            if self._node.yt_ratelimit:
-                await self._node.yt_ratelimit.flag_active_token()
-
         event.dispatch(self._bot)
 
         if isinstance(event, TrackStartEvent):
@@ -860,6 +871,46 @@ class Player(VoiceProtocol):
 
         self._logger.debug(f"Player in {self.guild.name}({self.guild.id}) has been removed all filters.")
 
+    def _try_playback_failover(self) -> bool:
+        """Moves the player to another node when the current track fails to play.
+           Each node is tried at most once per track. Returns True if a failover started."""
+        if not self._current:
+            return False
+
+        if self._failover_track != self._current.track_id:
+            self._failover_track = self._current.track_id
+            self._failover_tried = set()
+        self._failover_tried.add(self._node._identifier)
+
+        candidates = [
+            node for node in NodePool._nodes.values()
+            if node._available and node.is_connected and node._identifier not in self._failover_tried
+        ]
+        if not candidates:
+            return False
+
+        node = min(candidates, key=lambda n: len(n.players))
+        self._logger.info(
+            f"Track '{self._current.title}' failed on node [{self._node._identifier}] "
+            f"in {self.guild.name}({self.guild.id}), retrying on node [{node._identifier}]"
+        )
+        self._failover_pending = True
+        self._bot.loop.create_task(self._run_playback_failover(node))
+        return True
+
+    async def _run_playback_failover(self, node) -> None:
+        try:
+            await self.change_node(node=node)
+        except Exception as e:
+            self._logger.error(f"Playback failover to node [{node._identifier}] failed", exc_info=e)
+            self._current = None
+            try:
+                await self.do_next()
+            except Exception:
+                pass
+        finally:
+            self._failover_pending = False
+
     async def change_node(self, identifier: str = None, *, node = None) -> None:
         """Changes the audio processing node for the guild.
            Keeps the current track, position, pause state, volume and filters."""
@@ -876,7 +927,14 @@ class Player(VoiceProtocol):
         position = int(self.position)
         paused = self._paused
 
-        self._node._players.pop(self.guild.id, None)
+        old_node = self._node
+        old_node._players.pop(self.guild.id, None)
+        if old_node._available:
+            # The old node is still alive: stop it there so we don't get two voice connections.
+            try:
+                await old_node.send(RequestMethod.DELETE, query=f"sessions/{old_node._session_id}/players/{self.guild.id}")
+            except Exception:
+                pass
         self._node = node
         self._node._players[self.guild.id] = self
 
