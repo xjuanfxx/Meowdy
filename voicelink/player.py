@@ -51,7 +51,7 @@ from .objects import Track, Playlist
 from .filters import Filter, Filters
 from .enums import SearchType, LoopType, RequestMethod
 from .events import VoicelinkEvent, TrackEndEvent, TrackStartEvent, TrackExceptionEvent
-from .exceptions import VoicelinkException, FilterInvalidArgument, TrackInvalidPosition, FilterTagAlreadyInUse, DuplicateTrack
+from .exceptions import VoicelinkException, FilterInvalidArgument, TrackInvalidPosition, FilterTagAlreadyInUse, DuplicateTrack, NodeException, NodeNotAvailable
 from .placeholders import PlayerPlaceholder
 from .queue import Queue, QUEUE_TYPES
 from .mongodb import MongoDBHandler
@@ -623,7 +623,13 @@ class Player(VoiceProtocol):
         if end or track.end_time:
             data["endTime"] = str(end or track.end_time)
         
-        await self.send(method=RequestMethod.PATCH, query=f"noReplace={ignore_if_playing}", data=data)
+        try:
+            await self.send(method=RequestMethod.PATCH, query=f"noReplace={ignore_if_playing}", data=data)
+        except (NodeException, NodeNotAvailable) as e:
+            # The node rejected the track (e.g. it was loaded by another kind of node and can't be
+            # decoded here) or is down: try the other nodes, starting with the one that loaded it.
+            if not await self._play_on_other_node(track, data, ignore_if_playing, e):
+                raise
         if self._node.yt_ratelimit:
             await self._node.yt_ratelimit.handle_request()
 
@@ -915,22 +921,26 @@ class Player(VoiceProtocol):
         finally:
             self._failover_pending = False
 
-    async def change_node(self, identifier: str = None, *, node = None) -> None:
-        """Changes the audio processing node for the guild.
-           Keeps the current track, position, pause state, volume and filters."""
-        if node is None:
+    async def _play_on_other_node(self, track: Track, data: dict, ignore_if_playing: bool, error: Exception) -> bool:
+        """Moves the player to another node that accepts `track`. Returns True on success."""
+        nodes = [n for n in NodePool._nodes.values() if n is not self._node and n._available and n.is_connected]
+        nodes.sort(key=lambda n: (n._identifier != getattr(track, "origin_node", None), len(n.players)))
+        if not nodes:
+            return False
+
+        self._logger.warning(f"{error}. Trying '{track.title}' on another node in {self.guild.name}({self.guild.id})")
+        for node in nodes:
             try:
-                node = NodePool.get_node(identifier=identifier)
-            except:
-                return await self.teardown()
+                await self._switch_node(node)
+                await self.send(method=RequestMethod.PATCH, query=f"noReplace={ignore_if_playing}", data=data)
+                self._logger.info(f"Playing '{track.title}' on node [{node._identifier}] in {self.guild.name}({self.guild.id})")
+                return True
+            except Exception as e:
+                self._logger.warning(f"Node [{node._identifier}] could not play '{track.title}' either: {e}")
+        return False
 
-        if node is self._node:
-            return
-
-        # Read the position before switching, it depends on the old node's last update.
-        position = int(self.position)
-        paused = self._paused
-
+    async def _switch_node(self, node) -> None:
+        """Moves this player to `node` (voice connection, volume and filters), without playing anything."""
         old_node = self._node
         old_node._players.pop(self.guild.id, None)
         if old_node._available:
@@ -949,6 +959,24 @@ class Player(VoiceProtocol):
             "volume": self._volume,
             "filters": self._filters.get_all_payloads()
         })
+
+    async def change_node(self, identifier: str = None, *, node = None) -> None:
+        """Changes the audio processing node for the guild.
+           Keeps the current track, position, pause state, volume and filters."""
+        if node is None:
+            try:
+                node = NodePool.get_node(identifier=identifier)
+            except:
+                return await self.teardown()
+
+        if node is self._node:
+            return
+
+        # Read the position before switching, it depends on the old node's last update.
+        position = int(self.position)
+        paused = self._paused
+
+        await self._switch_node(node)
 
         if self.current:
             await self.play(self.current, start=min(position, self.current.length))

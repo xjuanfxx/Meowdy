@@ -57,7 +57,8 @@ class Track:
         "is_stream",
         "is_seekable",
         "position",
-        "end_time"
+        "end_time",
+        "origin_node"
     )
 
     def __init__(
@@ -91,6 +92,8 @@ class Track:
         self.position: int = info.get("position", 0)
 
         self.end_time: Optional[int] = None
+        # Identifier of the node that loaded this track (tracks may only decode on similar nodes)
+        self.origin_node: Optional[str] = None
 
     def __eq__(self, other) -> bool:
         """Checks equality between two tracks."""

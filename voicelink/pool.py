@@ -299,7 +299,16 @@ class Node:
             json=data
         ) as resp:
             if resp.status >= 300:
-                raise NodeException(f"Getting errors from Lavalink REST api")
+                detail = ""
+                try:
+                    body = await resp.json(content_type=None)
+                    detail = (body or {}).get("message") or (body or {}).get("error") or ""
+                except Exception:
+                    pass
+                raise NodeException(
+                    f"Node [{self._identifier}] answered {resp.status} to {method.value.upper()} {query.split('?')[0]}"
+                    + (f": {detail}" if detail else "")
+                )
             
             if method == RequestMethod.DELETE:
                 return await resp.json(content_type=None)
@@ -434,6 +443,8 @@ class Node:
                 got_empty = True
                 continue
 
+            for track in (result.tracks if isinstance(result, Playlist) else result):
+                track.origin_node = node._identifier
             if node is not self:
                 self._logger.info(f"Loaded '{query}' from fallback node [{node._identifier}]")
             return result

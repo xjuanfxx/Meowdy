@@ -21,6 +21,7 @@ from voicelink.pool import NodePool  # noqa: E402
 from voicelink.player import Player  # noqa: E402
 from voicelink.filters import Filters  # noqa: E402
 from voicelink.config import Config  # noqa: E402
+from voicelink.enums import RequestMethod as voicelink_RequestMethod  # noqa: E402
 
 Config({"client_id": 1})  # minimal bot config, no settings.json needed
 
@@ -38,6 +39,7 @@ class FakeLavalink:
         self.deletes: list = []
         self.sockets: list = []
         self.search_mode = "ok"  # ok | error | empty
+        self.reject_prefix = None  # reject tracks whose encoded id starts with this (can't decode them)
 
     async def ws(self, req):
         ws = web.WebSocketResponse()
@@ -52,7 +54,10 @@ class FakeLavalink:
         return web.json_response({"version": {"semver": "4.0.0"}, "plugins": []})
 
     async def patch(self, req):
-        self.patches.append(await req.json())
+        body = await req.json()
+        if self.reject_prefix and str(body.get("encodedTrack", "")).startswith(self.reject_prefix):
+            return web.json_response({"status": 400, "error": "Bad Request", "message": "Failed to decode track"}, status=400)
+        self.patches.append(body)
         return web.json_response({})
 
     async def delete(self, req):
@@ -120,6 +125,8 @@ class StubPlayer:
     _dispatch_event = Player._dispatch_event
     _try_playback_failover = Player._try_playback_failover
     _run_playback_failover = Player._run_playback_failover
+    _play_on_other_node = Player._play_on_other_node
+    _switch_node = Player._switch_node
 
     def __init__(self, node, bot):
         self._node = node
@@ -265,6 +272,28 @@ async def main():
     await asyncio.sleep(1)
     check(not errors, "no exceptions for events without guildId, unknown events or unknown ops")
     check(p._node is nb and p._current is not None, "the player is unaffected")
+
+    print("\n7) A node that can't decode a track from another node -> play it on the node that loaded it")
+    await a.start()
+    check(await wait_for(lambda: na._available, 70), "A is back")
+    await p._switch_node(na)
+    a.search_mode, a.reject_prefix = "error", "ENC-B"   # A can't load it, and can't decode B's tracks
+    tracks = await na.get_tracks("a youtube mix", requester=None, search_type="ytsearch")
+    check(tracks and tracks[0].origin_node == "B", "the track was loaded by B and remembers it")
+    b.patches.clear()
+    try:
+        await p.play(tracks[0])
+        played = True
+    except Exception as e:
+        played = False
+        log.error(f"play failed: {e}")
+    check(played and p._node is nb, "A rejects it -> the player moves to B instead of skipping the song")
+    check(any(x.get("encodedTrack") == "ENC-B" for x in b.patches), "B plays the track")
+    try:
+        await na.send(voicelink_RequestMethod.PATCH, "sessions/sess-A/players/42", {"encodedTrack": "ENC-B"})
+    except Exception as e:
+        check("answered 400" in str(e) and "Failed to decode track" in str(e), f"errors say what the node answered: {e}")
+    a.search_mode, a.reject_prefix = "ok", None
 
     print("\nRESULT:", "FAILED" if check.failed else "ALL OK")
     for t in asyncio.all_tasks():
