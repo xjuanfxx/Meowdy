@@ -125,7 +125,8 @@
             "controllerMsgToggled": "現在、音楽コントローラーから `{0}` 件のメッセージがあります。",
             "silentMsgToggled": "あなたは{0}サイレントメッセージを持っています。",
             "resetDone": "`{0}`をサーバーのデフォルトにリセットしました。",
-            "resetNotFound": "無効な設定名です。次のいずれかを使用してください: {0}"
+            "resetNotFound": "無効な設定名です。次のいずれかを使用してください: {0}",
+            "autoplayMode": "Autoplay mode set to **{0}**. 🎲"
         },
         "menu": "サーバー設定| {0}",
         "basic": {

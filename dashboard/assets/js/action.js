@@ -767,14 +767,14 @@ $(document).ready(function () {
         }
         if (player.currentTrack) {
             let progress = $(this).val() / 500
-            $(this).css("background", `linear-gradient(to right, var(--primary) ${progress * 100}%, var(--text-muted) ${progress * 100}%)`)
+            $(this).css("background", `linear-gradient(to right, var(--primary) ${progress * 100}%, var(--bar-bg, var(--text-muted)) ${progress * 100}%)`)
             player.startTime.text(msToReadableTime(progress * player.currentTrack?.length))
         }
     })
 
     $("#volume-bar").on("input", function () {
         let progress = $(this).val()
-        $(this).css("background", `linear-gradient(to right, var(--primary) ${progress}%, var(--text-muted) ${progress}%)`)
+        $(this).css("background", `linear-gradient(to right, var(--primary) ${progress}%, var(--bar-bg, var(--text-muted)) ${progress}%)`)
     })
 
     $(document).on("click", function (e) {

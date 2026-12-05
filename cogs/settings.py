@@ -52,7 +52,8 @@ _RESET_LABELS: dict[str, str] = {
     "silent messages": "silent_msg",
     "stage announce template": "stage_announce_template",
     "song request channel": "music_request_channel",
-    "custom controller embeds": "default_controller"
+    "custom controller embeds": "default_controller",
+    "autoplay mode": "autoplay_mode"
 }
          
 def status_icon(status: bool) -> str:
@@ -325,6 +326,25 @@ class Settings(commands.Cog, name="settings"):
         "Registers the slash commands with Discord again (bot owner only)."
         count = await self.bot.sync_commands(force=True)
         await ctx.reply(f"🐾 Registered {count} slash commands." if count else "Could not register the slash commands, check the console.")
+
+    @settings.command(name="autoplaymode", aliases=get_aliases("autoplaymode"))
+    @app_commands.describe(mode="Mix: related songs from several artists. Artist: mostly the artist that is playing.")
+    @app_commands.choices(mode=[
+        app_commands.Choice(name="Mix", value="mix"),
+        app_commands.Choice(name="Artist", value="artist"),
+    ])
+    @commands.has_permissions(manage_guild=True)
+    @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
+    async def autoplaymode(self, ctx: commands.Context, mode: str):
+        "Chooses what autoplay plays: a mix of related artists, or the artist that is playing."
+        mode = mode.lower()
+        if mode not in ("mix", "artist"):
+            mode = "mix"
+        await MongoDBHandler.update_settings(ctx.guild.id, {"$set": {"autoplay_mode": mode}})
+        player: voicelink.Player = ctx.guild.voice_client
+        if player:
+            player.settings["autoplay_mode"] = mode
+        await send_localized_message(ctx, "settings.actions.autoplayMode", "Artist" if mode == "artist" else "Mix")
 
     @settings.command(name="botchannel", aliases=get_aliases("botchannel"))
     @app_commands.describe(

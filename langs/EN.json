@@ -125,7 +125,8 @@
             "controllerMsgToggled": "You now have `{0}` messages from the music controller.",
             "silentMsgToggled": "You have {0} silent messaging.",
             "resetDone": "Reset `{0}` to server defaults.",
-            "resetNotFound": "Invalid setting name. Please use one of the following: {0}"
+            "resetNotFound": "Invalid setting name. Please use one of the following: {0}",
+            "autoplayMode": "Autoplay mode set to **{0}**. 🎲"
         },
         "menu": "Server Settings | {0}",
         "basic": {

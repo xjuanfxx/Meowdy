@@ -46,8 +46,9 @@ many languages, YouTube, SoundCloud, Spotify, Twitch and more.
 - **Self-healing nodes**: dead or offline nodes keep reconnecting on their own; connections time out after 15 s.
 - **Fast searches**: the fastest healthy node is asked first, a slow one is raced against the next one,
   and dead nodes time out in seconds instead of minutes.
-- **Smarter autoplay**: no repeated songs, some variety of artists, no streams or 10-hour videos, and
-  the next songs are loaded before the last one ends.
+- **Smarter autoplay**: no repeated songs, no streams or 10-hour videos, and the next songs are loaded
+  before the last one ends. `/settings autoplaymode` picks a mix of related artists or the artist
+  that is playing.
 - **Bot channel**: `/settings botchannel #channel` sends every message of the bot to one channel.
 - **Dashboard everywhere**: `/dashboard`, plus a link button in the player and the help menu.
 - **Commands that just work**: slash commands are registered whenever they change (`?sync` forces it).

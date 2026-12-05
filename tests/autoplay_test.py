@@ -56,6 +56,7 @@ def make_player(node, history):
     p._logger = logging.getLogger("test")
     p._autoplay_task = None
     p._guild = type("G", (), {"name": "test", "id": 1})()
+    p.settings = {}
     p.queue = Queue(1000, False, lambda *a: "")
     for t in history:
         p.queue.put(t)
@@ -97,7 +98,23 @@ async def main():
     check(ok and [t.title for t in p.added] == ["H", "I"], "found on YouTube Music and used its mix")
     check(any("Whisker Beats - Catnip Dreams" in q for q in node.queries), "searched by artist and title")
 
-    print("\n3) Nothing new to add")
+    print("\n3) Artist mode")
+    artist_search = [track("Purr Song", "The Tabbies", "t1"), track("Tail Tales", "The Tabbies - Topic", "t2"),
+                     track("Whisker Waltz", "TheTabbiesVEVO", "t3"), track("Nine Lives", "The Tabbies", "seed2"),
+                     track("Cover of Nine Lives", "Someone Else", "x1"), track("Feline Fine", "The Tabbies", "t4"),
+                     track("Mew Mew", "The Tabbies", "t5")]
+    node = FakeNode({"seed": recs}, search=artist_search)
+    p = make_player(node, [old, seed])
+    p.settings["autoplay_mode"] = "artist"
+    ok = await p.get_recommendations()
+    authors = [Player._artist_key(t.author) for t in p.added]
+    titles = [t.title for t in p.added]
+    check(ok and len(p.added) == Player.AUTOPLAY_BATCH, f"adds a batch of {Player.AUTOPLAY_BATCH}: {titles}")
+    check(authors.count("thetabbies") == Player.AUTOPLAY_BATCH - 1, "mostly the artist that is playing (also its Topic/VEVO channels)")
+    check("Nine Lives" not in titles and "Cover of Nine Lives" not in titles, "not the song that just played, nor other artists' search results")
+    check(any("The Tabbies" in q for q in node.queries), "searched the artist on YouTube Music")
+
+    print("\n4) Nothing new to add")
     p = make_player(FakeNode({"seed": [seed]}), [seed])
     check(await p.get_recommendations() is False and not p.added, "returns False instead of looping on the same song")
 

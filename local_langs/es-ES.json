@@ -272,5 +272,11 @@
     "Sends all of the bot's messages to one text channel.": "Envía todos los mensajes del bot a un canal de texto.",
     "The text channel for all of the bot's messages. Leave it empty to go back to normal.": "El canal de texto para todos los mensajes del bot. Déjalo vacío para volver a lo normal.",
     "botchannel": "canalbot",
-    "dashboard": "dashboard"
+    "dashboard": "dashboard",
+    "autoplaymode": "modoautoplay",
+    "Chooses what autoplay plays: a mix of related artists, or the artist that is playing.": "Elige qué pone el autoplay: una mezcla de artistas parecidos o el artista que está sonando.",
+    "Mix: related songs from several artists. Artist: mostly the artist that is playing.": "Mezcla: canciones parecidas de varios artistas. Artista: sobre todo el artista que está sonando.",
+    "Mix": "Mezcla",
+    "Artist": "Artista",
+    "Autoplay mode": "Modo de autoplay"
 }

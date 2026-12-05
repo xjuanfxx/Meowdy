@@ -1041,11 +1041,48 @@ class Player(VoiceProtocol):
                 self._logger.debug(f"Autoplay prefetch failed: {e}")
         self._autoplay_task = self._bot.loop.create_task(run())
 
+    @staticmethod
+    def _artist_key(name: str) -> str:
+        """Artist name without YouTube channel noise ("Artist - Topic", "ArtistVEVO", "Official")."""
+        name = name.lower()
+        for junk in (" - topic", "vevo", "official", "music"):
+            name = name.replace(junk, "")
+        return "".join(ch for ch in name if ch.isalnum())
+
+    async def _artist_songs(self, track: Track) -> List[Track]:
+        """Songs by the artist of the given track, found with a YouTube Music search."""
+        artist = self._artist_key(track.author)
+        if not artist:
+            return []
+        clean_name = track.author.replace(" - Topic", "").replace("VEVO", "").strip()
+        try:
+            found = await self._node.get_tracks(clean_name, requester=self.client.user, search_type=SearchType.YOUTUBE_MUSIC)
+        except Exception:
+            return []
+        if isinstance(found, Playlist):
+            found = found.tracks
+        songs = []
+        for rec in found or []:
+            key = self._artist_key(rec.author)
+            if key and (artist in key or key in artist):
+                songs.append(rec)
+        shuffle(songs)  # not always the same top hits in the same order
+        return songs
+
     async def get_recommendations(self, *, track: Optional[Track] = None) -> bool:
         """Adds a few recommended songs based on the given track or the recent history,
-        skipping songs that were already played or are already queued."""
+        skipping songs that were already played or are already queued.
+
+        Autoplay modes (/settings autoplaymode):
+        - "mix": related songs from several artists (the default);
+        - "artist": mostly songs by the artist of the song that is playing now."""
+        artist_mode = self.settings.get("autoplay_mode", "mix") == "artist"
         if track:
             seeds = [track]
+        elif artist_mode:
+            seeds = self.queue.history(incTrack=True)[-1:]
+            if not seeds:
+                return False
         else:
             seeds = list(reversed(self.queue.history(incTrack=True)[-5:]))
             if not seeds:
@@ -1061,18 +1098,24 @@ class Player(VoiceProtocol):
         for seed in seeds[:3]:
             try:
                 tracks = await self._recommendations_for(seed)
+                if artist_mode:
+                    # the artist's songs first, then related songs to fill the batch
+                    tracks = (await self._artist_songs(seed)) + list(tracks)
             except Exception as e:
                 self._logger.debug(f"Autoplay could not get recommendations for {seed.title}: {e}")
                 continue
 
+            seed_artist = self._artist_key(seed.author)
             picked: List[Track] = []
             per_author: Dict[str, int] = {}
             for rec in tracks:
                 key = self._song_key(rec)
                 if rec.uri in played_uris or key in played or rec.is_stream or not rec.length or rec.length > self.AUTOPLAY_MAX_LENGTH:
                     continue
-                author = rec.author.lower()
-                if per_author.get(author, 0) >= 2:  # some variety, not a whole album of one artist
+                author = self._artist_key(rec.author) or rec.author.lower()
+                same_artist = artist_mode and seed_artist and (seed_artist in author or author in seed_artist)
+                limit = self.AUTOPLAY_BATCH - 1 if same_artist else 2  # artist mode: always 1 related song
+                if per_author.get(author, 0) >= limit:  # some variety, not a whole album of one artist
                     continue
                 per_author[author] = per_author.get(author, 0) + 1
                 played.add(key)

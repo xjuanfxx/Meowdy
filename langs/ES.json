@@ -125,7 +125,8 @@
             "controllerMsgToggled": "Ahora tiene `{0}` mensajes del controlador de música.",
             "silentMsgToggled": "Tienes {0} mensajes silenciosos.",
             "resetDone": "Reset `{0}` to server defaults.",
-            "resetNotFound": "Nombre de opción inválido. Por favor, use una de las siguientes opciones: {0}"
+            "resetNotFound": "Nombre de opción inválido. Por favor, use una de las siguientes opciones: {0}",
+            "autoplayMode": "Modo de autoplay: **{0}**. 🎲"
         },
         "menu": "Configuración del servidor | {0}",
         "basic": {

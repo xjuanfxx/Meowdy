@@ -125,7 +125,8 @@
             "controllerMsgToggled": "Wiadomości od kontrolera muzyki: `{0}`",
             "silentMsgToggled": "Masz {0} ciche wiadomości.",
             "resetDone": "`{0}` zostało zresetowane na domyślne ustawienia serwera.",
-            "resetNotFound": "Nieprawidłowa nazwa ustawienia. Proszę użyć jednej z następujących opcji: {0}"
+            "resetNotFound": "Nieprawidłowa nazwa ustawienia. Proszę użyć jednej z następujących opcji: {0}",
+            "autoplayMode": "Autoplay mode set to **{0}**. 🎲"
         },
         "menu": "Ustawnienia serwera | {0}",
         "basic": {
