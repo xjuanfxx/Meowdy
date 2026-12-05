@@ -65,6 +65,11 @@ The panel only clones the repo into an **empty** server. If the server already h
 (e.g. an old Vocard), download your `settings.json` from the **File Manager** first, delete
 every file, run **Settings → Reinstall Server**, and upload your `settings.json` again.
 
+**Panel doesn't clone at all?** Upload only [`bootstrap.py`](bootstrap.py) (plus your
+`settings.json`), set **App Py File** to `bootstrap.py` and start the server. On every start it
+downloads Meowdy if it's missing (or replaces an old Vocard), installs the requirements the
+first time, and runs `start.py`. Your `settings.json` files are kept.
+
 Then add **several** Lavalink v4 nodes to `settings.json` (see below) and start the server. That's it! 🎉
 
 > 🐾 Your `settings.json` is never overwritten by updates. On every start, `start.py` adds any

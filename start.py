@@ -13,6 +13,7 @@ Starts the bot and, if it is present, the web dashboard in the same server
 
 Usage: set the startup file to `start.py` in your panel, or run `python start.py`.
 """
+import json
 import os
 import signal
 import subprocess
@@ -47,9 +48,25 @@ def run_dashboard() -> None:
         time.sleep(DASHBOARD_RESTART_DELAY)
 
 
+def missing_required_settings() -> list:
+    """Settings the bot can't start without (they can also come from environment variables)."""
+    try:
+        with open(os.path.join(ROOT, "settings.json"), encoding="utf-8") as f:
+            settings = json.load(f)
+    except (OSError, ValueError):
+        settings = {}
+    required = {"token": "TOKEN", "client_id": "CLIENT_ID", "mongodb_url": "MONGODB_URL", "mongodb_name": "MONGODB_NAME"}
+    return [key for key, env in required.items() if not str(settings.get(key, "")).strip() and not os.getenv(env)]
+
+
 def main() -> None:
     global stopping
     config_sync.sync_all()
+
+    missing = missing_required_settings()
+    if missing:
+        log(f"Fill in {', '.join(missing)} in settings.json and restart the server. 🐾")
+        sys.exit(1)
 
     if not os.path.isfile(os.path.join(DASHBOARD_DIR, "main.py")):
         log("No ./dashboard folder found, starting the bot only.")
