@@ -177,3 +177,5 @@ cython_debug/
 # Custom file
 settings.json
 logs
+# Meowdy: settings backups made by config_sync.py
+*.backup

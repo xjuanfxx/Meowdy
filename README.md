@@ -43,16 +43,37 @@ many languages, YouTube, SoundCloud, Spotify, Twitch and more.
 - **Self-healing nodes**: dead or offline nodes keep reconnecting on their own; connections time out after 15 s.
 - **Built-in dashboard**: [Vocard-Dashboard](https://github.com/ChocoMeow/Vocard-Dashboard) bundled in `dashboard/`.
 - **Tiny-host friendly**: bot + dashboard idle at ~155 MB of RAM.
-- **Safe updates**: `update.py` won't silently replace Meowdy with upstream Vocard.
+- **Safe updates**: new settings are added to your `settings.json` automatically (your values stay),
+  and `update.py` won't silently replace Meowdy with upstream Vocard.
 
 ## 🚀 Quick start (Pterodactyl / any Python 3.11+ host)
 
-1. Upload the repository to your server.
-2. In **Startup**, set the startup file to `start.py` and the requirements file to `requirements.txt`.
-3. Copy `settings Example.json` to `settings.json` and fill in your token, client ID and MongoDB URL.
-4. Add **several** Lavalink v4 nodes (see below) and start the server. That's it! 🎉
+### Pterodactyl with auto-update (recommended)
 
-Prefer a plain terminal?
+Set these in the server's **Startup** tab:
+
+| Variable | Value |
+|---|---|
+| Git Repo Address | `https://github.com/xjuanfxx/Meowdy` |
+| Git Branch | `main` |
+| Auto Update | **on** (pulls the latest Meowdy on every start) |
+| App Py File | `start.py` |
+| Requirements File | `requirements.txt` |
+| User Uploaded Files | off |
+
+The panel only clones the repo into an **empty** server. If the server already has files
+(e.g. an old Vocard), download your `settings.json` from the **File Manager** first, delete
+every file, run **Settings → Reinstall Server**, and upload your `settings.json` again.
+
+Then add **several** Lavalink v4 nodes to `settings.json` (see below) and start the server. That's it! 🎉
+
+> 🐾 Your `settings.json` is never overwritten by updates. On every start, `start.py` adds any
+> **new** setting from `settings Example.json` with its default value, keeps all of yours as
+> they are, and saves the previous file as `settings.json.backup`. The same happens for
+> `dashboard/settings.json`. Don't edit the files that come from the repo (only your
+> `settings.json` files), or the panel's `git pull` can fail.
+
+### Any other host
 
 ```bash
 pip install -r requirements.txt
@@ -61,6 +82,9 @@ pip install -r requirements.txt
 ```bash
 python start.py
 ```
+
+The first start creates `settings.json` from the example: fill in your token, client ID and
+MongoDB URL, then start it again.
 
 ### 🧶 Lavalink nodes
 
@@ -89,7 +113,7 @@ Give every node its own key and `identifier`. The more nodes, the less downtime:
 
 ### 🖥️ Dashboard (optional)
 
-Don't want it? Delete the `dashboard/` folder and `start.py` will only run the bot.
+It only starts once `dashboard/settings.json` exists; until then `start.py` runs just the bot.
 
 1. Find your server's **IP:port** in the panel's **Network** tab.
 2. In the [Discord Developer Portal](https://discord.com/developers/applications) → **OAuth2**, copy the
@@ -112,15 +136,21 @@ Don't want it? Delete the `dashboard/` folder and `start.py` will only run the b
 
 ## 🧪 Tests
 
-The failover logic is tested against fake Lavalink nodes that are switched on and off:
+The failover logic is tested against fake Lavalink nodes that are switched on and off,
+and the settings sync against an old `settings.json`:
 
 ```bash
 python tests/failover_test.py .
 ```
 
+```bash
+python tests/config_sync_test.py .
+```
+
 ## 🔄 Updating
 
-Pull the latest Meowdy from this repository. **Don't run `update.py -l`**: it downloads the
+With **Auto Update** on, Meowdy updates itself on every restart. Otherwise pull the latest
+Meowdy from this repository. **Don't run `update.py -l`**: it downloads the
 original Vocard and would remove Meowdy's changes (it now refuses unless you pass `--force`).
 
 ## 💖 Credits

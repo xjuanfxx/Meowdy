@@ -7,7 +7,9 @@ Starts the bot and, if it is present, the web dashboard in the same server
 - The bot is the main process: when it exits, everything exits
   (so the panel can restart the server).
 - The dashboard runs alongside it and is restarted automatically if it crashes.
-- If there is no ./dashboard folder, only the bot is started.
+- The dashboard only starts once dashboard/settings.json exists (see the README).
+- Before starting, new settings from the example files are added to your
+  settings.json files without changing your values (see config_sync.py).
 
 Usage: set the startup file to `start.py` in your panel, or run `python start.py`.
 """
@@ -17,6 +19,8 @@ import subprocess
 import sys
 import threading
 import time
+
+import config_sync
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_DIR = os.path.join(ROOT, "dashboard")
@@ -45,11 +49,15 @@ def run_dashboard() -> None:
 
 def main() -> None:
     global stopping
-    if os.path.isfile(os.path.join(DASHBOARD_DIR, "main.py")):
+    config_sync.sync_all()
+
+    if not os.path.isfile(os.path.join(DASHBOARD_DIR, "main.py")):
+        log("No ./dashboard folder found, starting the bot only.")
+    elif not os.path.isfile(os.path.join(DASHBOARD_DIR, "settings.json")):
+        log("Dashboard not configured (no dashboard/settings.json), starting the bot only.")
+    else:
         threading.Thread(target=run_dashboard, daemon=True).start()
         time.sleep(3)  # let the dashboard open its port before the bot connects over IPC
-    else:
-        log("No ./dashboard folder found, starting the bot only.")
 
     log("Starting bot...")
     bot = subprocess.Popen([PY, "-u", "main.py"], cwd=ROOT)
