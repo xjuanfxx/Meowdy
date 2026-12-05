@@ -4,7 +4,7 @@
         <meta charset="UTF-16" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-        <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}" />
+        <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/meowdy.svg') }}" />
 
         <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard-style.css') }}" />
 
@@ -170,7 +170,7 @@
                     },
                     duplicateTrack: {
                         title: "{{ _('Duplicate Track') }}",
-                        description: "{{ _('Toggle Vocard to prevent duplicate songs from queuing.') }}",
+                        description: "{{ _('Toggle Meowdy to prevent duplicate songs from queuing.') }}",
                     },
                     silentMsg: {
                         title: "{{ _('Silent Message') }}",
@@ -225,7 +225,7 @@
         <script type="text/javascript" src="{{ url_for('static', filename='js/action.min.js') }}"></script>
         <script type="text/javascript" src="{{ url_for('static', filename='js/transformer.min.js') }}"></script>
 
-        <title>Vocard</title>
+        <title>Meowdy Dashboard</title>
     </head>
 
     <body>
@@ -401,6 +401,7 @@
                                 </label>
                             </div>
                             <div class="color-select-container">
+                                <div class="color" data-id="meowdy" style="background-color: #f5c2e7"></div>
                                 <div class="color" data-id="purple" style="background-color: #8957ff"></div>
                                 <div class="color" data-id="pink" style="background-color: #fa8abb"></div>
                                 <div class="color" data-id="red" style="background-color: #ff3366"></div>

@@ -1,15 +1,19 @@
 /* Main Color */
 :root {
-	--bg-dark: hsl(0 0% 0%);
-	--bg: hsl(0 0% 5%);
-	--bg-light: hsl(0 0% 10%);
+	/* Meowdy: cozy night palette (Catppuccin Mocha inspired) */
+	--bg-dark: #11111b;
+	--bg: #181825;
+	--bg-light: #313244;
+	--panel: #1e1e2e;
+	--border: rgba(205, 214, 244, 0.07);
+	--bar-bg: #45475a;
 
-	--text: hsl(0 0% 95%);
-	--text-muted: hsl(0 0% 70%);
+	--text: #cdd6f4;
+	--text-muted: #a6adc8;
 
 	--loadingStart: hsl(200, 20%, 70%);
 	--loadingEnd: hsl(200, 20%, 95%);
-	--red: #d44a4a;
+	--red: #f38ba8;
 
 	color: var(--text);
 
@@ -19,20 +23,35 @@
 }
 
 .light-theme {
-	--bg-dark: hsl(0 0% 100%);
-	--bg: hsl(0 0% 95%);
-	--bg-light: hsl(0 0% 90%);
+	/* Meowdy: cozy day palette (Catppuccin Latte inspired) */
+	--bg-dark: #dce0e8;
+	--bg: #e6e9ef;
+	--bg-light: #ccd0da;
+	--panel: #eff1f5;
+	--border: rgba(76, 79, 105, 0.1);
+	--bar-bg: #bcc0cc;
 
-	--text: hsl(0 0% 5%);
-	--text-muted: hsl(0 0% 30%);
+	--text: #4c4f69;
+	--text-muted: #6c6f85;
 
 	--loadingStart: hsl(200, 9%, 47%);
 	--loadingEnd: hsl(200, 2%, 63%);
-	--red: #fd8e8e;
+	--red: #d20f39;
 
 	--alert-color-red: rgba(255, 168, 150, 0.7); //rgba(204, 136, 137, 0.6);
 	--alert-color-green: rgba(133, 198, 143, 0.7); //rgba(52, 167, 100, .6);
 	--alert-color-yellow: rgba(255, 234, 153, 0.7); //rgba(174, 147, 40, 0.6)
+}
+
+.primary-meowdy {
+	--primary: #f5c2e7;
+	--active-text: #f5c2e7;
+	--on-primary: #1e1e2e;
+	&.light-theme {
+		--primary: #ea76cb;
+		--active-text: #ea76cb;
+		--on-primary: #ffffff;
+	}
 }
 
 .primary-purple {

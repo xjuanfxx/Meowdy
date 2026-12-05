@@ -5,7 +5,7 @@ class Socket {
         this.socket = null;
         this.heartbeatInterval = null;
         this.heartbeatMessage = { op: "heartbeat" };
-        this.DISCONNECT_DELAY = 30000; // Delay before disconnecting (in milliseconds)
+        this.DISCONNECT_DELAY = 30 * 60 * 1000; // Meowdy: stay connected for 30 minutes in a hidden tab
         this.RECONNECT_BASE_DELAY = 2000; // Initial delay for reconnect attempts (2 seconds)
         this.RECONNECT_MAX_DELAY = 30000; // Maximum delay for reconnect attempts (30 seconds)
         this.reconnectAttempts = 0; // Track the number of reconnect attempts

@@ -660,7 +660,7 @@ $(document).ready(function () {
     const menuView = localStorage.getItem("menuView") === "true"
     $(".menu-container").toggleClass("hide", menuView)
 
-    updatePrimaryColor(localStorage.getItem("primaryColor") ?? "purple")
+    updatePrimaryColor(localStorage.getItem("primaryColor") ?? "meowdy")
 
     // Fade out the screen loader when fonts is loaded
     document.fonts.ready.then(() => {

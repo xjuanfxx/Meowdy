@@ -1385,7 +1385,7 @@ class Player {
         bar.val(time);
         bar.css(
             "background",
-            `linear-gradient(to right, var(--primary) ${progress}%, var(--text-muted) ${progress}%)`
+            `linear-gradient(to right, var(--primary) ${progress}%, var(--bar-bg, var(--text-muted)) ${progress}%)`
         );
     }
 
