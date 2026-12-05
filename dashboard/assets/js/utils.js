@@ -42,3 +42,8 @@ function capitalize(string) {
 function formatString(str, ...args) {
     return str.replace(/{(\d+)}/g, (match, number) => typeof args[number] !== 'undefined' ? args[number] : match);
 };
+// Meowdy: shortens long titles in toasts ("Added ... into the queue.")
+function truncateText(text, length) {
+    text = String(text ?? "")
+    return text.length > length ? text.slice(0, length - 1).trimEnd() + "…" : text
+}

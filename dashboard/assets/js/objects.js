@@ -407,7 +407,7 @@ const methods = {
         if (data.tracks.length == 1) {
             var msg = formatString(
                 localeTexts.addTrack,
-                decode(data.tracks[0]).title
+                truncateText(decode(data.tracks[0]).title, 45)
             );
         } else {
             var msg = formatString(localeTexts.addMultipleTrack, tracks.length);

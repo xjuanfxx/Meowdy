@@ -3,7 +3,6 @@
 @import "queue";
 @import "controller";
 @import "header";
-@import "meowdy";
 
 * {
 	padding: 0;
@@ -1664,3 +1663,6 @@ dialog {
 		width: 90vw;
 	}
 }
+
+/* Meowdy theme: loaded last so it can override the styles above */
+@import "meowdy";
