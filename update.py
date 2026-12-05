@@ -61,7 +61,7 @@ def check_version(with_msg=False):
         msg = (
             f"{bcolors.OKGREEN}Your bot is up-to-date! - {latest_version}{bcolors.ENDC}" 
             if latest_version == __version__
-            else f"{bcolors.WARNING}Your bot is not up-to-date! The latest version is {latest_version} and you are currently running version {__version__}\nRun `{PYTHON_CMD_NAME} update.py -l` to update your bot!{bcolors.ENDC}"
+            else f"{bcolors.WARNING}Upstream Vocard has a new version ({latest_version}); Meowdy is based on {__version__}.\nDon't run update.py on Meowdy: it would replace it with the original Vocard. Check https://github.com/xjuanfxx/Meowdy for updates instead.{bcolors.ENDC}"
         )
         print(msg)
     return latest_version
@@ -163,11 +163,19 @@ def parse_args():
     parser.add_argument('-l', '--latest', action='store_true', help='Install the latest version of the Vocard from Github')
     parser.add_argument('-b', '--beta', action='store_true', help='Install the beta version of the Vocard from Github')
     parser.add_argument('-m', '--migration', action='store_true', help='Download and run the migration script from Github')
+    parser.add_argument('--force', action='store_true', help='Allow -v/-l/-b to overwrite Meowdy with the original Vocard')
     return parser.parse_args()
 
 def main():
     """Main function."""
     args = parse_args()
+
+    if (args.version or args.latest or args.beta) and not args.force:
+        print(
+            f"{bcolors.FAIL}This would replace Meowdy with the original Vocard and remove Meowdy's changes "
+            f"(node failover, dashboard launcher...).\nIf you really want that, run it again with --force.{bcolors.ENDC}"
+        )
+        return
 
     if args.check:
         check_version(with_msg=True)

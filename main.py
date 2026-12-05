@@ -64,7 +64,7 @@ class Translator(discord.app_commands.Translator):
 
         return None
 
-class Vocard(commands.Bot):
+class Meowdy(commands.Bot):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -142,7 +142,7 @@ class Vocard(commands.Bot):
         func.logger.info(f"Logging As {self.user}")
         func.logger.info(f"Bot ID: {self.user.id}")
         func.logger.info("------------------")
-        func.logger.info(f"Vocard Version: {update.__version__}")
+        func.logger.info(f"Meowdy 🐱 (based on Vocard {update.__version__})")
         func.logger.info(f"Discord Version: {discord.__version__}")
         func.logger.info(f"Python Version: {sys.version}")
         func.logger.info("------------------")
@@ -227,7 +227,7 @@ intents.members = bot_config.ipc_client.get("enable", False)
 intents.voice_states = True
 intents.presences = False
 
-bot = Vocard(
+bot = Meowdy(
     command_prefix=get_prefix,
     help_command=None,
     tree_cls=CommandCheck,
