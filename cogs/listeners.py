@@ -177,7 +177,7 @@ class Listeners(commands.Cog):
                 await player.set_pause(False, member)
                     
         if not is_joined:
-            if not player.is_paused and len([m for m in player.channel.members if not m.bot or not m.voice.self_deaf]) == 0:
+            if len([m for m in player.channel.members if not m.bot or not m.voice.self_deaf]) == 0:
                 player._schedule_inactive_cleanup_timer()
 
         # if dj is not in the channel, find a new DJ

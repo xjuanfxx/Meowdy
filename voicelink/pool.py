@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 import re
 import aiohttp
 import logging
@@ -65,6 +66,10 @@ NODE_VERSION = "v4"
 # Failover settings
 CONNECT_TIMEOUT = 15      # seconds to wait for a node before giving up on one attempt
 MAX_RECONNECT_DELAY = 60  # never wait more than this between reconnection attempts
+REQUEST_TIMEOUT = 10      # seconds before a REST request to a node is given up (free nodes can hang)
+LOAD_TIMEOUT = 15         # same, for searches and playlist loads
+HEDGE_DELAY = 2.5         # a search that takes longer than this is also sent to the next best node
+ERROR_PENALTY_TIME = 300  # a node that failed a search is tried last for this many seconds
 
 class Node:
     """The base class for a node. 
@@ -108,6 +113,8 @@ class Node:
         self.resume_key: str = resume_key or str(os.urandom(8).hex())
         self._session_id: str = None
         self._available: bool = None
+        self._rest_latency: Optional[float] = None    # seconds, moving average of searches
+        self._last_search_error: Optional[float] = None
 
         self._headers: Dict[str, str] = {
             "Authorization": self._password,
@@ -287,7 +294,7 @@ class Node:
         elif op == "playerUpdate":
             await player._update_state(data)
 
-    async def send(self, method: RequestMethod, query: str, data: Union[dict, str] = {}) -> dict:
+    async def send(self, method: RequestMethod, query: str, data: Union[dict, str] = {}, timeout: float = REQUEST_TIMEOUT) -> dict:
         if not self._available:
             raise NodeNotAvailable(f"The node '{self._identifier}' is unavailable.")
         
@@ -296,7 +303,8 @@ class Node:
             method=method.value,
             url=uri,
             headers={"Authorization": self._password},
-            json=data
+            json=data,
+            timeout=aiohttp.ClientTimeout(total=timeout)
         ) as resp:
             if resp.status >= 300:
                 detail = ""
@@ -424,34 +432,87 @@ class Node:
         while another node still works, so a search is only given up when every node
         has been tried. Raises the last error if every node failed with an error.
         """
-        nodes = [self] + [
-            node for node in self._pool._nodes.values()
-            if node is not self and node._available and node.is_connected
-        ]
+        nodes = self._search_order()
         last_error: Optional[Exception] = None
         got_empty = False
+        pending: Dict[asyncio.Task, Node] = {}
+        next_index = 0
 
-        for node in nodes:
-            try:
-                result = await node._load_tracks(query, requester=requester, search_type=search_type)
-            except (TrackLoadError, NodeException, NodeNotAvailable, aiohttp.ClientError, asyncio.TimeoutError) as e:
-                last_error = e
-                self._logger.warning(f"Node [{node._identifier}] could not load '{query}': {e}")
-                continue
+        def start_next() -> None:
+            nonlocal next_index
+            node = nodes[next_index]
+            next_index += 1
+            pending[asyncio.ensure_future(node._timed_load(query, requester=requester, search_type=search_type))] = node
 
-            if result is None or (isinstance(result, list) and not result):
-                got_empty = True
-                continue
+        start_next()
+        try:
+            while pending:
+                # Meowdy: if the best node is slow, ask the next one too and keep the first good answer
+                can_hedge = next_index < len(nodes)
+                done, _ = await asyncio.wait(pending.keys(), timeout=HEDGE_DELAY if can_hedge else None, return_when=asyncio.FIRST_COMPLETED)
+                if not done:
+                    start_next()
+                    continue
 
-            for track in (result.tracks if isinstance(result, Playlist) else result):
-                track.origin_node = node._identifier
-            if node is not self:
-                self._logger.info(f"Loaded '{query}' from fallback node [{node._identifier}]")
-            return result
+                for task in done:
+                    node = pending.pop(task)
+                    try:
+                        result = task.result()
+                    except (TrackLoadError, NodeException, NodeNotAvailable, aiohttp.ClientError, asyncio.TimeoutError) as e:
+                        last_error = e
+                        self._logger.warning(f"Node [{node._identifier}] could not load '{query}': {e}")
+                        continue
+
+                    if result is None or (isinstance(result, list) and not result):
+                        got_empty = True
+                        continue
+
+                    for track in (result.tracks if isinstance(result, Playlist) else result):
+                        track.origin_node = node._identifier
+                    if node is not self:
+                        self._logger.info(f"Loaded '{query}' from fallback node [{node._identifier}]")
+                    return result
+
+                if not pending and next_index < len(nodes):
+                    start_next()
+        finally:
+            for task in pending:
+                task.cancel()
 
         if last_error and not got_empty:
             raise last_error
         return None
+
+    def _search_score(self) -> float:
+        """Lower is better: the node's recent response time, plus a penalty if it failed a search lately."""
+        score = self._rest_latency if self._rest_latency is not None else 1.0
+        if self._last_search_error and time.monotonic() - self._last_search_error < ERROR_PENALTY_TIME:
+            score += 30
+        return score
+
+    def _search_order(self) -> List[Node]:
+        """This node and every other available one, fastest and healthiest first (this node wins ties)."""
+        others = [
+            node for node in self._pool._nodes.values()
+            if node is not self and node._available and node.is_connected
+        ]
+        return sorted([self] + others, key=lambda node: node._search_score() - (0.2 if node is self else 0))
+
+    async def _timed_load(self, query: str, *, requester: Member, search_type: SearchType = None):
+        """Loads tracks and remembers how fast and reliable this node was."""
+        started = time.monotonic()
+        try:
+            result = await self._load_tracks(query, requester=requester, search_type=search_type)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            self._last_search_error = time.monotonic()
+            raise
+        elapsed = time.monotonic() - started
+        self._rest_latency = elapsed if self._rest_latency is None else self._rest_latency * 0.7 + elapsed * 0.3
+        if result:
+            self._last_search_error = None
+        return result
 
     async def _load_tracks(
         self,
@@ -472,7 +533,7 @@ class Node:
         if not URL_REGEX.match(query) and ':' not in query:
             query = f"{search_type}:{query}"
 
-        response: dict[str, Any] = await self.send(RequestMethod.GET, f"loadtracks?identifier={quote(query)}")
+        response: dict[str, Any] = await self.send(RequestMethod.GET, f"loadtracks?identifier={quote(query)}", timeout=LOAD_TIMEOUT)
         data = response.get("data")
         load_type = response.get("loadType")
 

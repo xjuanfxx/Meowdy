@@ -131,6 +131,13 @@ class Settings(commands.Cog, name="settings"):
         settings = await MongoDBHandler.get_settings(ctx.guild.id)
         toggle = settings.get('24/7', False)
         await MongoDBHandler.update_settings(ctx.guild.id, {"$set": {'24/7': not toggle}})
+        player: voicelink.Player = ctx.guild.voice_client
+        if player:  # Meowdy: apply it to the current player right away
+            player.settings["24/7"] = not toggle
+            if not toggle:
+                player._cancel_inactive_cleanup_timer()
+            elif player.is_paused or (not player.is_playing and player.queue.is_empty):
+                player._schedule_inactive_cleanup_timer()
         await send_localized_message(ctx, 'settings.actions.mode247', await LangHandler.get_lang(ctx.guild.id, "common.status.enabled" if not toggle else "common.status.disabled"))
 
     @settings.command(name="bypassvote", aliases=get_aliases("bypassvote"))

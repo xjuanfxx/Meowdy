@@ -749,6 +749,12 @@ class Player(VoiceProtocol):
 
         if self.is_ipc_connected:
             await self.send_ws({"op": "updatePause", "pause": pause}, requester)
+
+        # Meowdy: a player left paused leaves the channel after a while, unless 24/7 is on
+        if pause and not self.settings.get("24/7", False):
+            self._schedule_inactive_cleanup_timer()
+        elif not pause:
+            self._cancel_inactive_cleanup_timer()
         
         self._logger.debug(f"Player in {self.guild.name}({self.guild.id}) has been {'paused' if pause else 'resumed'}.")
         return self._paused
@@ -1119,8 +1125,9 @@ class Player(VoiceProtocol):
 
             members = self.channel.members if self.channel else []
             has_non_bot = any(not m.bot or not m.voice.self_deaf for m in members)
-            # Empty channel: always pause/teardown. If people remain: only when idle (not playing + empty queue).
-            if has_non_bot and (self.is_playing or not self.queue.is_empty):
+            # Empty channel: always pause/teardown. If people remain: only when idle
+            # (not playing and empty queue, or paused the whole time).
+            if has_non_bot and not self.is_paused and (self.is_playing or not self.queue.is_empty):
                 return
 
             self._inactive_cleanup_task = None

@@ -296,6 +296,25 @@ def truncate_string(text: str, length: int = 40) -> str:
     """
     return text[:length - 3] + "..." if len(text) > length else text
 
+def _bot_channel_redirect(ctx, settings: dict) -> bool:
+    """True when the server has a bot channel and this context is in another channel."""
+    bot_channel_id = settings.get("bot_channel")
+    request_channel_id = settings.get("music_request_channel", {}).get("text_channel_id")
+    channel = getattr(ctx, "channel", None)
+    return bool(bot_channel_id and channel and channel.id not in (bot_channel_id, request_channel_id))
+
+async def defer_response(ctx: Union[commands.Context, discord.Interaction]) -> None:
+    """Tells Discord right away that the bot is working on a slash command (it only waits 3 seconds).
+    Does nothing for prefix commands or if the interaction was already answered."""
+    interaction = ctx if isinstance(ctx, discord.Interaction) else getattr(ctx, "interaction", None)
+    if not interaction or interaction.response.is_done():
+        return
+    settings = await MongoDBHandler.get_settings(ctx.guild.id)
+    try:
+        await interaction.response.defer(ephemeral=_bot_channel_redirect(ctx, settings), thinking=True)
+    except (discord.NotFound, discord.InteractionResponded):
+        pass
+
 async def dispatch_message(
     ctx: Union[commands.Context, discord.Interaction, TempCtx],
     content: Union[str, discord.Embed] = None,
@@ -332,10 +351,8 @@ async def dispatch_message(
     # Meowdy: send everything to the server's bot channel, if one is set. Slash commands used
     # elsewhere still need an answer there, so it is only shown to the user who used them.
     settings = await MongoDBHandler.get_settings(ctx.guild.id)
-    bot_channel_id = settings.get("bot_channel")
-    request_channel_id = settings.get("music_request_channel", {}).get("text_channel_id")
-    if bot_channel_id and ctx.channel and ctx.channel.id not in (bot_channel_id, request_channel_id):
-        bot_channel = ctx.guild.get_channel(bot_channel_id)
+    if _bot_channel_redirect(ctx, settings):
+        bot_channel = ctx.guild.get_channel(settings.get("bot_channel"))
         interaction = ctx if isinstance(ctx, discord.Interaction) else getattr(ctx, "interaction", None)
         if interaction:
             ephemeral = True

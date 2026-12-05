@@ -37,7 +37,7 @@ from function import (
 
 from voicelink import MongoDBHandler, LangHandler, Config
 from voicelink.views import SearchView, QueueView, LinkView, LyricsView, HelpView
-from voicelink.utils import format_ms, format_to_ms, truncate_string, dispatch_message, send_localized_message
+from voicelink.utils import defer_response, format_ms, format_to_ms, truncate_string, dispatch_message, send_localized_message
 
 async def nowplay(ctx: commands.Context, player: voicelink.Player):
     track = player.current
@@ -122,8 +122,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def play(self, ctx: commands.Context, *, query: str, start: str = "0", end: str = "0") -> None:
         "Loads your input into the queue."
-        if isinstance(ctx, discord.Interaction) and not ctx.interaction.response.is_done():
-            await ctx.defer()
+        await defer_response(ctx)
             
         player: voicelink.Player = ctx.guild.voice_client
         if not player:
@@ -132,8 +131,7 @@ class Basic(commands.Cog):
         if not player.is_user_join(ctx.author):
             return await send_localized_message(ctx, "voice.connection.notInChannel", ctx.author.mention, player.channel.mention, ephemeral=True)
 
-        if ctx.interaction:
-            await ctx.interaction.response.defer()
+        await defer_response(ctx)
 
         tracks = await player.get_tracks(query, requester=ctx.author)
         if not tracks:
@@ -219,8 +217,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def search(self, ctx: commands.Context, *, query: str, platform: str = Config().search_platform.name):
         "Searches your query and displays the results."
-        if isinstance(ctx, discord.Interaction) and not ctx.interaction.response.is_done():
-            await ctx.defer()
+        await defer_response(ctx)
             
         player: voicelink.Player = ctx.guild.voice_client
         if not player:
@@ -265,8 +262,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def playtop(self, ctx: commands.Context, *, query: str, start: str = "0", end: str = "0"):
         "Adds a song with the given url or query on the top of the queue."
-        if isinstance(ctx, discord.Interaction) and not ctx.interaction.response.is_done():
-            await ctx.defer()
+        await defer_response(ctx)
         
         player: voicelink.Player = ctx.guild.voice_client
         if not player:
@@ -275,8 +271,7 @@ class Basic(commands.Cog):
         if not player.is_user_join(ctx.author):
             return await send_localized_message(ctx, "voice.connection.notInChannel", ctx.author.mention, player.channel.mention, ephemeral=True)
         
-        if ctx.interaction:
-            await ctx.interaction.response.defer()
+        await defer_response(ctx)
 
         tracks = await player.get_tracks(query, requester=ctx.author)
         if not tracks:
@@ -319,8 +314,7 @@ class Basic(commands.Cog):
         if not player.is_privileged(ctx.author):
             return await send_localized_message(ctx, "permissions.missingFunction", ephemeral=True)
         
-        if ctx.interaction:
-            await ctx.interaction.response.defer()
+        await defer_response(ctx)
             
         tracks = await player.get_tracks(query, requester=ctx.author)
         if not tracks:
