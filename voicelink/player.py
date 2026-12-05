@@ -860,25 +860,41 @@ class Player(VoiceProtocol):
 
         self._logger.debug(f"Player in {self.guild.name}({self.guild.id}) has been removed all filters.")
 
-    async def change_node(self, identifier: str = None) -> None:
-        """Changes the audio processing node for the guild.."""
-        try:
-            node = NodePool.get_node(identifier=identifier)
-        except:
-            return await self.teardown()
+    async def change_node(self, identifier: str = None, *, node = None) -> None:
+        """Changes the audio processing node for the guild.
+           Keeps the current track, position, pause state, volume and filters."""
+        if node is None:
+            try:
+                node = NodePool.get_node(identifier=identifier)
+            except:
+                return await self.teardown()
 
-        self._node._players.pop(self.guild.id)
+        if node is self._node:
+            return
+
+        # Read the position before switching, it depends on the old node's last update.
+        position = int(self.position)
+        paused = self._paused
+
+        self._node._players.pop(self.guild.id, None)
         self._node = node
         self._node._players[self.guild.id] = self
 
         await self._dispatch_voice_update(self._voice_state)
 
+        # The new node knows nothing about this player: restore volume and filters.
+        await self.send(method=RequestMethod.PATCH, data={
+            "volume": self._volume,
+            "filters": self._filters.get_all_payloads()
+        })
+
         if self.current:
-            await self.play(self.current, start=self.position)
+            await self.play(self.current, start=min(position, self.current.length))
+            self._last_position = position
             self._last_update = time.time() * 1000
 
-            if self.is_paused:
-                await self.set_pause(True)
+            if paused:
+                await self.send(method=RequestMethod.PATCH, data={"paused": True})
     
     async def get_recommendations(self, *, track: Optional[Track] = None) -> bool:
         """Fetches and adds recommended tracks based on the provided track or recent history."""

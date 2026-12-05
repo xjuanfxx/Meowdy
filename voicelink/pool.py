@@ -62,6 +62,10 @@ URL_REGEX = re.compile(
 
 NODE_VERSION = "v4"
 
+# Failover settings
+CONNECT_TIMEOUT = 15      # seconds to wait for a node before giving up on one attempt
+MAX_RECONNECT_DELAY = 60  # never wait more than this between reconnection attempts
+
 class Node:
     """The base class for a node. 
        This node object represents a Lavalink node.
@@ -197,7 +201,7 @@ class Node:
             try:
                 msg = await self._websocket.receive()
 
-                if msg.type == aiohttp.WSMsgType.CLOSED:
+                if msg.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSING, aiohttp.WSMsgType.CLOSED):
                     self._available = False
                     self._logger.warning(f"WebSocket closed for node [{self._identifier}]")
                     break
@@ -218,14 +222,43 @@ class Node:
                 self._available = False
                 break
 
+        self._available = False
+        if self._players:
+            await self._move_players()
+
+        await self._reconnect_loop()
+
+    async def _move_players(self) -> None:
+        """Moves every player of this (dead) node to another available node,
+           so the music keeps playing instead of waiting for this node to come back.
+           If there is no other node, the players stay here and get restored on reconnect."""
+        for player in list(self._players.values()):
+            try:
+                new_node = self._pool.get_node(exclude=self)
+            except NoNodesAvailable:
+                self._logger.warning(
+                    f"Node [{self._identifier}] is down and there is no other node available. "
+                    f"{len(self._players)} player(s) will wait for it to come back."
+                )
+                return
+
+            try:
+                self._logger.info(f"Moving player {player.guild.id} from node [{self._identifier}] to [{new_node._identifier}]")
+                await player.change_node(node=new_node)
+            except Exception as e:
+                self._logger.error(f"Failed to move player {player.guild.id} to node [{new_node._identifier}]: {e}")
+
+    async def _reconnect_loop(self) -> None:
+        """Keeps trying to reconnect this node in the background, forever."""
+        backoff = ExponentialBackoff(base=7)
         while not self._available:
-            retry = backoff.delay()
+            retry = min(backoff.delay(), MAX_RECONNECT_DELAY)
             self._logger.info(f"Trying to reconnect node [{self._identifier}] in {round(retry)}s")
             await asyncio.sleep(retry)
             try:
                 await self.connect()
             except Exception as e:
-                self._logger.error(f"Reconnection failed: {e}")
+                self._logger.error(f"Reconnection failed for node [{self._identifier}]: {e}")
 
     async def _handle_payload(self, data: dict) -> None:
         op = data.get("op", None)
@@ -275,8 +308,11 @@ class Node:
                 self._logger.info(f"Node [{self._identifier}] already connected.")
                 return
             
-            self._websocket = await self._session.ws_connect(
-                self._websocket_uri, headers=self._headers, heartbeat=self._heartbeat
+            self._websocket = await asyncio.wait_for(
+                self._session.ws_connect(
+                    self._websocket_uri, headers=self._headers, heartbeat=self._heartbeat
+                ),
+                timeout=CONNECT_TIMEOUT
             )
 
             self._task = self._bot.loop.create_task(self._listen())
@@ -296,6 +332,13 @@ class Node:
         except aiohttp.InvalidURL:
             raise NodeConnectionFailure(
                 f"The URI for node '{self._identifier}' is invalid."
+            )
+        except (asyncio.TimeoutError, aiohttp.ClientError, NodeException) as e:
+            self._available = False
+            if self._websocket and not self._websocket.closed:
+                await self._websocket.close()
+            raise NodeConnectionFailure(
+                f"The connection to node '{self._identifier}' failed. ({type(e).__name__})"
             )
         
         if self.players:
@@ -453,13 +496,15 @@ class NodePool:
             return min(tested_nodes, key=tested_nodes.get)
 
     @classmethod
-    def get_node(cls, *, identifier: str = None) -> Node:
+    def get_node(cls, *, identifier: str = None, exclude: Node = None) -> Node:
         """Fetches a node from the node pool using it's identifier.
-           If no identifier is provided, it will choose a node at random.
+           If no identifier is provided, it will choose the node with the fewest players.
+           Nodes that are down (or the `exclude` node) are never returned.
         """
 
         available_nodes = { node
-            for _, node in cls._nodes.items() if node.is_connected
+            for _, node in cls._nodes.items()
+            if node.is_connected and node._available and node is not exclude
         }
 
         if identifier:
@@ -501,6 +546,12 @@ class NodePool:
             session=session, resume_key=resume_key, logger=logger
         )
 
-        await node.connect()
         cls._nodes[node._identifier] = node
+        try:
+            await node.connect()
+        except Exception as e:
+            # Don't drop the node forever: keep it in the pool and retry in the background.
+            node._available = False
+            node._task = bot.loop.create_task(node._reconnect_loop())
+            logger.warning(f"Node [{identifier}] is offline, will keep retrying in the background. ({e})")
         return node
