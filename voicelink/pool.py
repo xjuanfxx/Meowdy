@@ -401,7 +401,48 @@ class Node:
         search_type: SearchType = None
     ) -> Union[List[Track], Playlist]:
         """
-        Fetches tracks from the node's REST api to parse into Lavalink.
+        Fetches tracks, falling back to the other nodes when this one fails or finds nothing.
+
+        Free Lavalink nodes often have a broken source (e.g. YouTube blocked on that host)
+        while another node still works, so a search is only given up when every node
+        has been tried. Raises the last error if every node failed with an error.
+        """
+        nodes = [self] + [
+            node for node in self._pool._nodes.values()
+            if node is not self and node._available and node.is_connected
+        ]
+        last_error: Optional[Exception] = None
+        got_empty = False
+
+        for node in nodes:
+            try:
+                result = await node._load_tracks(query, requester=requester, search_type=search_type)
+            except (TrackLoadError, NodeException, NodeNotAvailable, aiohttp.ClientError, asyncio.TimeoutError) as e:
+                last_error = e
+                self._logger.warning(f"Node [{node._identifier}] could not load '{query}': {e}")
+                continue
+
+            if result is None or (isinstance(result, list) and not result):
+                got_empty = True
+                continue
+
+            if node is not self:
+                self._logger.info(f"Loaded '{query}' from fallback node [{node._identifier}]")
+            return result
+
+        if last_error and not got_empty:
+            raise last_error
+        return None
+
+    async def _load_tracks(
+        self,
+        query: str,
+        *,
+        requester: Member,
+        search_type: SearchType = None
+    ) -> Union[List[Track], Playlist]:
+        """
+        Fetches tracks from this node's REST api to parse into Lavalink.
 
         You can also pass in a discord.py Context object to get a
         Context object on any track you search.
